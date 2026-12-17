@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState } from 'react'
-
 import { useAuth } from '../../context/AuthContext.jsx'
+import { useLanguage } from '../../context/LanguageContext.jsx'
 
 export default function OtpStep({ phone, initialDemoOtp, onBack, onVerified }) {
   const { sendOtp, verifyOtp } = useAuth()
+  const { t } = useLanguage()
   const [demoOtp, setDemoOtp] = useState(initialDemoOtp)
   const [loading, setLoading] = useState(false)
   const [digits, setDigits] = useState(Array(6).fill(''))
@@ -18,12 +19,24 @@ export default function OtpStep({ phone, initialDemoOtp, onBack, onVerified }) {
 
   useEffect(() => {
     if (secondsLeft <= 0) return
-    const t = setInterval(() => setSecondsLeft((s) => s - 1), 1000)
-    return () => clearInterval(t)
+    const timer = setInterval(() => setSecondsLeft((s) => s - 1), 1000)
+    return () => clearInterval(timer)
   }, [secondsLeft])
 
   function handleChange(i, val) {
-    const v = val.replace(/\D/g, '').slice(-1)
+    const clean = val.replace(/\D/g, '')
+    if (clean.length > 1) {
+      const next = [...digits]
+      clean.slice(0, 6).split('').forEach((ch, idx) => {
+        if (i + idx < 6) next[i + idx] = ch
+      })
+      setDigits(next)
+      setError('')
+      const focusIdx = Math.min(5, i + clean.length)
+      inputsRef.current[focusIdx]?.focus()
+      return
+    }
+    const v = clean.slice(-1)
     const next = [...digits]
     next[i] = v
     setDigits(next)
@@ -37,10 +50,11 @@ export default function OtpStep({ phone, initialDemoOtp, onBack, onVerified }) {
     }
   }
 
-  async function handleVerify() {
+  async function handleVerify(e) {
+    e?.preventDefault()
     const entered = digits.join('')
     if (entered.length < 6) {
-      setError('Enter all 6 digits')
+      setError(t('auth_otp_err_digits'))
       return
     }
     setLoading(true)
@@ -70,13 +84,13 @@ export default function OtpStep({ phone, initialDemoOtp, onBack, onVerified }) {
   }
 
   return (
-    <div>
-      <button onClick={onBack} className="mb-3 text-[13px] font-medium text-ink-soft hover:text-forest">
-        ← Change number
+    <form onSubmit={handleVerify}>
+      <button type="button" onClick={onBack} className="mb-3 text-[13px] font-medium text-ink-soft hover:text-forest">
+        {t('auth_change_number')}
       </button>
-      <h2 className="font-display text-2xl font-semibold text-ink">Enter the code</h2>
+      <h2 className="font-display text-2xl font-semibold text-ink">{t('auth_otp_title')}</h2>
       <p className="mt-1.5 text-sm text-ink-soft">
-        We&rsquo;ve sent a 6-digit OTP to <span className="font-semibold text-ink">+91 {phone}</span>
+        {t('auth_otp_sent_to')} <span className="font-semibold text-ink">+91 {phone}</span>
       </p>
 
       <div className={'mt-6 flex justify-between gap-2' + (shake ? ' animate-shake' : '')}>
@@ -88,7 +102,7 @@ export default function OtpStep({ phone, initialDemoOtp, onBack, onVerified }) {
             onChange={(e) => handleChange(i, e.target.value)}
             onKeyDown={(e) => handleKeyDown(i, e)}
             inputMode="numeric"
-            maxLength={1}
+            maxLength={6}
             className={
               'h-12 w-11 rounded-lg border text-center font-mono text-lg font-semibold text-ink outline-none transition ' +
               (d ? 'border-forest bg-forest/5' : 'border-line') +
@@ -101,32 +115,35 @@ export default function OtpStep({ phone, initialDemoOtp, onBack, onVerified }) {
 
       <div className="mt-4 flex items-center justify-between text-[12.5px]">
         <span className="text-ink-faint">
-          {secondsLeft > 0 ? `Expires in 0:${String(secondsLeft).padStart(2, '0')}` : 'Code expired'}
+          {secondsLeft > 0
+            ? `${t('auth_otp_expires')} 0:${String(secondsLeft).padStart(2, '0')}`
+            : t('auth_otp_expired')}
         </span>
         <button
+          type="button"
           onClick={handleResend}
           disabled={secondsLeft > 0}
           className={
             'font-semibold ' + (secondsLeft > 0 ? 'cursor-not-allowed text-ink-faint' : 'text-forest hover:underline')
           }
         >
-          Resend OTP
+          {t('auth_otp_resend')}
         </button>
       </div>
 
       <button
-        onClick={handleVerify}
+        type="submit"
         disabled={loading}
-        className="mt-6 w-full rounded-full bg-forest py-3 text-[13.5px] font-semibold text-parchment transition hover:bg-forest-dark"
+        className="mt-6 w-full rounded-full bg-forest py-3 text-[13.5px] font-semibold text-parchment transition hover:bg-forest-dark disabled:opacity-60"
       >
-        {loading ? 'Verifying…' : 'Verify & continue'}
+        {loading ? t('auth_verifying_btn') : t('auth_verify_btn')}
       </button>
 
       {demoOtp && (
         <div className="mt-4 rounded-lg border border-dashed border-line bg-parchment-dark px-3 py-2 text-center font-mono text-[11.5px] text-ink-soft">
-          Demo mode — OTP is <span className="font-semibold text-forest">{demoOtp}</span>
+          {t('auth_demo_otp')} <span className="font-semibold text-forest">{demoOtp}</span>
         </div>
       )}
-    </div>
+    </form>
   )
 }

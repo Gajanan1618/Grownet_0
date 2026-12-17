@@ -14,29 +14,48 @@ const SORT_KEYS = ['sort_newest', 'sort_urgent', 'sort_qty', 'sort_price']
 const SORT_IDS = ['newest', 'urgent', 'qty', 'price']
 
 export default function RequirementBoardSection() {
-  const { isAuthenticated, openAuthModal } = useAuth()
+  const { isAuthenticated, user, openAuthModal, ensureRole } = useAuth()
   const { requirements } = useRequirements()
   const { t } = useLanguage()
   const [category, setCategory] = useState('all')
+  const [search, setSearch] = useState('')
   const [sort, setSort] = useState('newest')
   const [formOpen, setFormOpen] = useState(false)
   const [offerReq, setOfferReq] = useState(null)
 
   const list = useMemo(() => {
-    let l = category === 'all' ? [...requirements] : requirements.filter((r) => r.cat === category)
+    const query = search.trim().toLowerCase()
+    let l = requirements.filter((r) => {
+      if (r.status === 'fulfilled') return false
+      if (category !== 'all' && r.cat !== category) return false
+      if (!query) return true
+      return (
+        r.product.toLowerCase().includes(query) ||
+        r.buyer.toLowerCase().includes(query) ||
+        r.loc.toLowerCase().includes(query)
+      )
+    })
+    l = [...l]
     if (sort === 'urgent') l.sort((a, b) => URGENCY_RANK[a.urgency] - URGENCY_RANK[b.urgency])
     else if (sort === 'qty') l.sort((a, b) => b.qty - a.qty)
     else if (sort === 'price') l.sort((a, b) => b.maxPrice - a.maxPrice)
     else l.sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt))
     return l
-  }, [requirements, category, sort])
+  }, [requirements, category, search, sort])
 
   const totalOffers = requirements.reduce((a, r) => a + r.offers, 0)
 
-  function handlePost() {
+  async function handlePost() {
     if (!isAuthenticated) {
       openAuthModal()
       return
+    }
+    if (!user.roles.includes('buyer')) {
+      try {
+        await ensureRole('buyer')
+      } catch {
+        return
+      }
     }
     setFormOpen(true)
   }
@@ -50,7 +69,7 @@ export default function RequirementBoardSection() {
   }
 
   return (
-    <section id="board" className="py-16 md:py-20">
+    <section id="board" className="py-14 md:py-18">
       <div className="mx-auto max-w-7xl px-5 md:px-8">
         <div className="mb-8 flex flex-col gap-5 md:flex-row md:items-end md:justify-between">
           <div>
@@ -73,17 +92,26 @@ export default function RequirementBoardSection() {
           </button>
         </div>
 
-        <div className="mb-8 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <div className="mb-8 flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
           <CategoryNav categories={CATEGORIES} active={category} onChange={setCategory} />
-          <select
-            value={sort}
-            onChange={(e) => setSort(e.target.value)}
-            className="rounded-full border border-line bg-white px-4 py-2 text-[13px] font-semibold text-ink-soft outline-none focus:border-forest"
-          >
-            {SORT_IDS.map((id, i) => (
-              <option key={id} value={id}>{t(SORT_KEYS[i])}</option>
-            ))}
-          </select>
+          <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+            <input
+              type="search"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              placeholder={`🔍 ${t('search_requirements_placeholder')}`}
+              className="w-full rounded-full border border-line bg-white px-4 py-2 text-[13px] text-ink outline-none focus:border-forest sm:w-56"
+            />
+            <select
+              value={sort}
+              onChange={(e) => setSort(e.target.value)}
+              className="rounded-full border border-line bg-white px-4 py-2 text-[13px] font-semibold text-ink-soft outline-none focus:border-forest"
+            >
+              {SORT_IDS.map((id, i) => (
+                <option key={id} value={id}>{t(SORT_KEYS[i])}</option>
+              ))}
+            </select>
+          </div>
         </div>
 
         <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">

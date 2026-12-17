@@ -1,5 +1,7 @@
 import Header from '../../components/Header.jsx'
+import LanguageBar from '../../components/LanguageBar.jsx'
 import ListingsSection from '../../components/ListingsSection.jsx'
+import MyRequirementsSection from '../../components/MyRequirementsSection.jsx'
 import BuyRequirementCTA from '../../components/BuyRequirementCTA.jsx'
 import Footer from '../../components/Footer.jsx'
 import { CATEGORIES } from '../../data/crops.js'
@@ -11,8 +13,9 @@ export default function BuyPage() {
   return (
     <div className="min-h-screen">
       <Header />
+      <LanguageBar />
 
-      <section className="py-14 md:py-16">
+      <section className="py-12 md:py-16">
         <div className="mx-auto max-w-7xl px-5 md:px-8">
           <span className="font-mono text-[11px] font-semibold uppercase tracking-[0.18em] text-clay">
             {t('buy_hero_eyebrow')}
@@ -27,6 +30,7 @@ export default function BuyPage() {
       </section>
 
       <ListingsSection categories={CATEGORIES} />
+      <MyRequirementsSection />
       <BuyRequirementCTA />
       <Footer />
     </div>

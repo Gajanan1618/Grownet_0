@@ -1,21 +1,35 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import Modal from '../../components/Modal.jsx'
 import SectionLabel from '../../components/SectionLabel.jsx'
 import { Field, inputClass } from '../../components/FormField.jsx'
 import { useAuth } from '../../context/AuthContext.jsx'
+import { useLanguage } from '../../context/LanguageContext.jsx'
 import { compressImage } from '../../lib/image.js'
 import { useListings } from '../../context/ListingsContext.jsx'
 import { CATEGORIES } from '../../data/crops.js'
 
 const UNITS = ['kg', 'quintal', 'tonne', 'litre']
 const GRADES = [
-  { id: 'Standard', icon: '🥉' },
-  { id: 'Good', icon: '🥈' },
-  { id: 'Premium', icon: '🥇' },
-  { id: 'Organic', icon: '🌿' },
+  { id: 'Standard', icon: '🥉', key: 'grade_standard' },
+  { id: 'Good', icon: '🥈', key: 'grade_good' },
+  { id: 'Premium', icon: '🥇', key: 'grade_premium' },
+  { id: 'Organic', icon: '🌿', key: 'grade_organic' },
 ]
-const CERTS = ['FSSAI Certified', 'Organic Certified', 'GI Tag']
+const CERTS = [
+  { value: 'FSSAI Certified', key: 'cert_fssai' },
+  { value: 'Organic Certified', key: 'cert_organic' },
+  { value: 'GI Tag', key: 'cert_gi' },
+]
+const CROP_PRESETS = [
+  { key: 'preset_wheat', icon: '🌾', category: 'grains', unit: 'quintal' },
+  { key: 'preset_rice', icon: '🍚', category: 'grains', unit: 'kg' },
+  { key: 'preset_tomato', icon: '🍅', category: 'vegetables', unit: 'kg' },
+  { key: 'preset_onion', icon: '🧅', category: 'vegetables', unit: 'kg' },
+  { key: 'preset_potato', icon: '🥔', category: 'vegetables', unit: 'kg' },
+  { key: 'preset_mango', icon: '🥭', category: 'fruits', unit: 'kg' },
+  { key: 'preset_milk', icon: '🥛', category: 'dairy', unit: 'litre' },
+]
 
 const FIELD_CATEGORIES = CATEGORIES.filter((c) => c.id !== 'all')
 
@@ -40,14 +54,33 @@ function emptyForm(user) {
 export default function ListingForm({ open, onClose }) {
   const { user } = useAuth()
   const { addListing } = useListings()
+  const { t } = useLanguage()
   const [saving, setSaving] = useState(false)
   const [form, setForm] = useState(() => emptyForm(user))
   const [photos, setPhotos] = useState([])
   const [error, setError] = useState('')
   const [submitted, setSubmitted] = useState(false)
 
+  useEffect(() => {
+    if (open) {
+      setForm((prev) => ({
+        ...prev,
+        village: prev.village || user?.village || '',
+      }))
+    }
+  }, [open, user?.village])
+
   function set(key, val) {
     setForm((f) => ({ ...f, [key]: val }))
+  }
+
+  function applyPreset(preset) {
+    setForm((f) => ({
+      ...f,
+      category: preset.category,
+      cropName: t(preset.key),
+      unit: preset.unit,
+    }))
   }
 
   function toggleCert(cert) {
@@ -72,7 +105,6 @@ export default function ListingForm({ open, onClose }) {
 
   function handleClose() {
     onClose()
-    // reset for next time this is opened, after the close animation would run
     setTimeout(() => {
       setForm(emptyForm(user))
       setPhotos([])
@@ -83,30 +115,37 @@ export default function ListingForm({ open, onClose }) {
 
   async function handleSubmit(e) {
     e.preventDefault()
-    if (!form.category || !form.cropName || !form.quantity || !form.price || !form.village) {
-      setError('Please fill all required fields marked with *')
+    if (!form.category || !form.cropName.trim() || !form.quantity || !form.price || !form.village.trim()) {
+      setError(t('listing_required_err'))
       return
     }
-    setError('')
+    const videoTrimmed = form.videoUrl.trim()
+    if (videoTrimmed && !/^https?:\/\//i.test(videoTrimmed)) {
+      setError('Video URL must start with http:// or https://')
+      return
+    }
 
+    setError('')
     setSaving(true)
     try {
       await addListing({
-      category: form.category,
-      name: form.variety ? `${form.cropName} — ${form.variety}` : form.cropName,
-      village: form.village,
-      price: Number(form.price),
-      unit: form.unit,
-      qty: `${form.quantity} ${form.unit} available` + (form.minOrder ? ` · min order ${form.minOrder} ${form.unit}` : ''),
-      grade: form.grade,
-      harvested: form.harvestDate
-        ? `Harvested ${new Date(form.harvestDate).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })}`
-        : 'Freshly listed',
-      tags: form.certs,
-      photoUrl: photos[0] || '',
-      photos,
-      videoUrl: form.videoUrl.trim(),
-      desc: form.description,
+        category: form.category,
+        name: form.variety.trim() ? `${form.cropName.trim()} — ${form.variety.trim()}` : form.cropName.trim(),
+        village: form.village.trim(),
+        price: Number(form.price),
+        unit: form.unit,
+        qty:
+          `${form.quantity} ${form.unit}` +
+          (form.minOrder ? ` · min ${form.minOrder} ${form.unit}` : ''),
+        grade: form.grade,
+        harvested: form.harvestDate
+          ? new Date(form.harvestDate).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })
+          : t('listing_freshly_listed'),
+        tags: form.certs,
+        photoUrl: photos[0] || '',
+        photos,
+        videoUrl: videoTrimmed,
+        desc: form.description.trim(),
       })
       setSubmitted(true)
     } catch (err) {
@@ -123,17 +162,16 @@ export default function ListingForm({ open, onClose }) {
           <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-full bg-forest/10 text-2xl">
             ✓
           </div>
-          <h2 className="font-display text-2xl font-semibold text-ink">Your listing is live!</h2>
+          <h2 className="font-display text-2xl font-semibold text-ink">{t('listing_live_title')}</h2>
           <p className="mt-2 text-sm leading-relaxed text-ink-soft">
-            {form.cropName} is now visible to verified buyers in Fresh Arrivals.
-            You&rsquo;ll be notified the moment an offer comes in.
+            {form.cropName} {t('listing_live_body')}
           </p>
           <Link
             to="/buy-it"
             onClick={handleClose}
             className="mt-6 block w-full rounded-full bg-forest py-3 text-[13.5px] font-semibold text-parchment transition hover:bg-forest-dark"
           >
-            View it in Fresh Arrivals →
+            {t('listing_live_cta')}
           </Link>
         </div>
       </Modal>
@@ -142,28 +180,51 @@ export default function ListingForm({ open, onClose }) {
 
   return (
     <Modal open={open} onClose={handleClose} maxWidth="max-w-2xl">
-      <h2 className="font-display text-2xl font-semibold text-ink">List your harvest</h2>
-      <p className="mt-1.5 text-sm text-ink-soft">
-        Free listing — the same details buyers see in Fresh Arrivals below.
-      </p>
+      <h2 className="font-display text-2xl font-semibold text-ink">{t('listing_form_title')}</h2>
+      <p className="mt-1.5 text-sm text-ink-soft">{t('listing_form_sub')}</p>
+
+      {/* 1-tap farmer quick-picks */}
+      <div className="mt-4 rounded-xl border border-line bg-white p-3.5">
+        <p className="mb-2 font-mono text-[10.5px] font-semibold uppercase tracking-wider text-forest">
+          ⚡ {t('listing_quick_picks')}
+        </p>
+        <div className="flex flex-wrap gap-1.5">
+          {CROP_PRESETS.map((p) => (
+            <button
+              key={p.key}
+              type="button"
+              onClick={() => applyPreset(p)}
+              className={
+                'flex items-center gap-1 rounded-full border px-3 py-1 text-[12px] font-semibold transition ' +
+                (form.cropName === t(p.key)
+                  ? 'border-forest bg-forest text-parchment'
+                  : 'border-line bg-parchment-dark/60 text-ink hover:border-forest')
+              }
+            >
+              <span>{p.icon}</span>
+              <span>{t(p.key)}</span>
+            </button>
+          ))}
+        </div>
+      </div>
 
       <form onSubmit={handleSubmit}>
-        <SectionLabel>🌾 Product details</SectionLabel>
+        <SectionLabel>{t('listing_crop_details')}</SectionLabel>
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-          <Field label="Category" required>
+          <Field label={t('listing_category')} required>
             <select value={form.category} onChange={(e) => set('category', e.target.value)} className={inputClass}>
-              <option value="">Select…</option>
+              <option value="">{t('listing_select')}</option>
               {FIELD_CATEGORIES.map((c) => (
                 <option key={c.id} value={c.id}>
-                  {c.icon} {c.label}
+                  {c.icon} {t(`cat_${c.id}`)}
                 </option>
               ))}
             </select>
           </Field>
-          <Field label="Crop name" required>
+          <Field label={t('listing_crop_name')} required>
             <input
               type="text"
-              placeholder="Basmati Rice"
+              placeholder={t('listing_crop_placeholder')}
               value={form.cropName}
               onChange={(e) => set('cropName', e.target.value)}
               className={inputClass}
@@ -171,10 +232,10 @@ export default function ListingForm({ open, onClose }) {
           </Field>
         </div>
         <div className="mt-4">
-          <Field label="Variety (optional)">
+          <Field label={t('listing_variety')}>
             <input
               type="text"
-              placeholder="1121 Variety"
+              placeholder={t('listing_variety_placeholder')}
               value={form.variety}
               onChange={(e) => set('variety', e.target.value)}
               className={inputClass}
@@ -182,9 +243,9 @@ export default function ListingForm({ open, onClose }) {
           </Field>
         </div>
 
-        <SectionLabel>📦 Quantity &amp; price</SectionLabel>
+        <SectionLabel>{t('listing_qty_price')}</SectionLabel>
         <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
-          <Field label="Quantity" required>
+          <Field label={t('listing_quantity')} required>
             <input
               type="number"
               min="1"
@@ -194,14 +255,14 @@ export default function ListingForm({ open, onClose }) {
               className={inputClass}
             />
           </Field>
-          <Field label="Unit">
+          <Field label={t('listing_unit')}>
             <select value={form.unit} onChange={(e) => set('unit', e.target.value)} className={inputClass}>
               {UNITS.map((u) => (
-                <option key={u} value={u}>{u}</option>
+                <option key={u} value={u}>{t(`unit_${u}`)}</option>
               ))}
             </select>
           </Field>
-          <Field label="Price / unit (₹)" required>
+          <Field label={t('listing_price_unit')} required>
             <input
               type="number"
               min="1"
@@ -211,7 +272,7 @@ export default function ListingForm({ open, onClose }) {
               className={inputClass}
             />
           </Field>
-          <Field label="Min order">
+          <Field label={t('listing_min_order')}>
             <input
               type="number"
               min="1"
@@ -225,7 +286,7 @@ export default function ListingForm({ open, onClose }) {
 
         <div className="mt-4">
           <label className="mb-1.5 block font-mono text-[11px] font-semibold uppercase tracking-wider text-ink-soft">
-            Quality grade
+            {t('listing_grade')}
           </label>
           <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
             {GRADES.map((g) => (
@@ -241,15 +302,15 @@ export default function ListingForm({ open, onClose }) {
                 }
               >
                 <span className="mr-1">{g.icon}</span>
-                {g.id}
+                {t(g.key)}
               </button>
             ))}
           </div>
         </div>
 
-        <SectionLabel>🚚 Harvest &amp; location</SectionLabel>
+        <SectionLabel>{t('listing_harvest_loc')}</SectionLabel>
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-          <Field label="Harvest date">
+          <Field label={t('listing_harvest_date')}>
             <input
               type="date"
               value={form.harvestDate}
@@ -257,10 +318,10 @@ export default function ListingForm({ open, onClose }) {
               className={inputClass}
             />
           </Field>
-          <Field label="Village / District" required>
+          <Field label={t('listing_village')} required>
             <input
               type="text"
-              placeholder="Ajnala, Amritsar"
+              placeholder={t('listing_village_placeholder')}
               value={form.village}
               onChange={(e) => set('village', e.target.value)}
               className={inputClass}
@@ -270,32 +331,32 @@ export default function ListingForm({ open, onClose }) {
 
         <div className="mt-4">
           <label className="mb-1.5 block font-mono text-[11px] font-semibold uppercase tracking-wider text-ink-soft">
-            Certifications
+            {t('listing_certs')}
           </label>
           <div className="flex flex-wrap gap-2">
             {CERTS.map((cert) => (
               <button
                 type="button"
-                key={cert}
-                onClick={() => toggleCert(cert)}
+                key={cert.value}
+                onClick={() => toggleCert(cert.value)}
                 className={
                   'rounded-full border px-3.5 py-1.5 text-[12.5px] font-semibold transition ' +
-                  (form.certs.includes(cert)
+                  (form.certs.includes(cert.value)
                     ? 'border-turmeric-dark bg-turmeric/15 text-turmeric-dark'
                     : 'border-line bg-white text-ink-soft hover:border-ink-faint')
                 }
               >
-                {cert}
+                {t(cert.key)}
               </button>
             ))}
           </div>
         </div>
 
-        <SectionLabel>📸 Photos (optional)</SectionLabel>
+        <SectionLabel>{t('listing_photos')}</SectionLabel>
         <label className="flex cursor-pointer flex-col items-center gap-1 rounded-lg border-2 border-dashed border-line bg-white px-4 py-6 text-center transition hover:border-forest hover:bg-forest/5">
           <span className="text-2xl">📸</span>
-          <span className="text-[13px] font-semibold text-ink">Click to add photos</span>
-          <span className="text-[11.5px] text-ink-soft">JPG, PNG · up to 5 photos</span>
+          <span className="text-[13px] font-semibold text-ink">{t('listing_add_photos')}</span>
+          <span className="text-[11.5px] text-ink-soft">{t('listing_photos_hint')}</span>
           <input
             type="file"
             accept="image/*"
@@ -322,7 +383,7 @@ export default function ListingForm({ open, onClose }) {
         )}
 
         <div className="mt-4">
-          <Field label="Video link (optional)" hint="YouTube or any video URL">
+          <Field label={t('listing_video')} hint={t('listing_video_hint')}>
             <input
               type="url"
               placeholder="https://youtube.com/watch?v=…"
@@ -333,9 +394,9 @@ export default function ListingForm({ open, onClose }) {
           </Field>
         </div>
 
-        <SectionLabel>📝 Description</SectionLabel>
+        <SectionLabel>{t('listing_desc')}</SectionLabel>
         <textarea
-          placeholder="Tell buyers about your produce — variety, how it's grown, any special quality…"
+          placeholder={t('listing_desc_placeholder')}
           value={form.description}
           onChange={(e) => set('description', e.target.value)}
           rows={3}
@@ -347,9 +408,9 @@ export default function ListingForm({ open, onClose }) {
         <button
           type="submit"
           disabled={saving}
-          className="mt-6 w-full rounded-full bg-forest py-3 text-[13.5px] font-semibold text-parchment transition hover:bg-forest-dark"
+          className="mt-6 w-full rounded-full bg-forest py-3 text-[13.5px] font-semibold text-parchment transition hover:bg-forest-dark disabled:opacity-60"
         >
-          Submit listing — free →
+          {saving ? t('listing_submitting') : t('listing_submit')}
         </button>
       </form>
     </Modal>

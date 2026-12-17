@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import Modal from '../../components/Modal.jsx'
 import { useAuth } from '../../context/AuthContext.jsx'
 import { useListings } from '../../context/ListingsContext.jsx'
@@ -14,6 +14,15 @@ export default function ListingOfferModal({ crop, onClose }) {
   const [sent, setSent] = useState(false)
   const [error, setError] = useState('')
   const [sending, setSending] = useState(false)
+
+  useEffect(() => {
+    setPrice('')
+    setQty('')
+    setMessage('')
+    setSent(false)
+    setError('')
+    setSending(false)
+  }, [crop?.id])
 
   if (!crop) return null
 
@@ -58,7 +67,7 @@ export default function ListingOfferModal({ crop, onClose }) {
     <Modal open={!!crop} onClose={onClose} maxWidth="max-w-[440px]">
       <h2 className="font-display text-xl font-semibold text-ink">{t('offer_modal_title')}</h2>
       <p className="mt-1 text-[13px] text-ink-soft">
-        {crop.name} · {crop.farmer} · ₹{crop.price}/{crop.unit} listed
+        {crop.name} · {crop.farmer} · ₹{crop.price}/{t(`unit_${crop.unit}`)} ({t('offer_modal_listed_at')})
       </p>
 
       <form onSubmit={handleSubmit} className="mt-5 space-y-4">
@@ -68,8 +77,9 @@ export default function ListingOfferModal({ crop, onClose }) {
           </label>
           <input
             type="text"
-            defaultValue={user?.name || ''}
-            className="w-full rounded-lg border border-line bg-white px-3 py-2.5 text-sm text-ink outline-none focus:border-forest"
+            readOnly
+            value={user?.name || ''}
+            className="w-full rounded-lg border border-line bg-parchment-dark px-3 py-2.5 text-sm text-ink-soft outline-none"
           />
         </div>
         <div className="grid grid-cols-2 gap-3">
@@ -80,7 +90,7 @@ export default function ListingOfferModal({ crop, onClose }) {
             <input
               type="number"
               min="1"
-              placeholder={crop.price}
+              placeholder={String(crop.price)}
               value={price}
               onChange={(e) => setPrice(e.target.value)}
               className="w-full rounded-lg border border-line bg-white px-3 py-2.5 text-sm text-ink outline-none focus:border-forest"
@@ -92,7 +102,7 @@ export default function ListingOfferModal({ crop, onClose }) {
             </label>
             <input
               type="text"
-              placeholder={`e.g. 50 ${crop.unit}`}
+              placeholder={`${t('offer_modal_qty_example')} ${t(`unit_${crop.unit}`)}`}
               value={qty}
               onChange={(e) => setQty(e.target.value)}
               className="w-full rounded-lg border border-line bg-white px-3 py-2.5 text-sm text-ink outline-none focus:border-forest"
@@ -116,13 +126,13 @@ export default function ListingOfferModal({ crop, onClose }) {
           type="submit"
           disabled={!price || !qty || sending}
           className={
-            'w-full rounded-full py-3 text-[13.5px] font-semibold transition ' +
-            (price && qty
-              ? 'bg-forest text-parchment hover:bg-forest-dark'
+            'w-full rounded-full py-3 text-[13.5px] font-semibold transition-all duration-200 ease-premium ' +
+            (price && qty && !sending
+              ? 'bg-forest text-parchment hover:bg-forest-dark active:scale-[0.98]'
               : 'cursor-not-allowed bg-line text-ink-faint')
           }
         >
-          {t('offer_modal_submit')} →
+          {sending ? t('offer_modal_sending') : `${t('offer_modal_submit')} →`}
         </button>
       </form>
     </Modal>

@@ -6,38 +6,38 @@ export default function Hero() {
 
   return (
     <section id="top" className="relative overflow-hidden">
-      <div className="mx-auto max-w-7xl px-5 pb-14 pt-14 md:px-8 md:pb-20 md:pt-20">
+      <div className="mx-auto max-w-7xl px-5 pb-14 pt-10 md:px-8 md:pb-20 md:pt-16">
         <div className="mb-5 flex items-center gap-2 font-mono text-[11px] font-semibold uppercase tracking-[0.18em] text-forest">
           <span className="h-1.5 w-1.5 rounded-full bg-turmeric" />
           {t('hero_pill')}
         </div>
 
-        <h1 className="max-w-3xl font-display text-[2.6rem] font-semibold leading-[1.05] tracking-tight text-ink md:text-6xl">
+        <h1 className="max-w-3xl font-display text-[2.4rem] font-semibold leading-[1.08] tracking-tight text-ink md:text-6xl">
           {t('hero_title_a')} <span className="italic text-clay">{t('hero_title_em')} {t('hero_title_b')}</span>
         </h1>
         <p className="mt-5 max-w-xl text-[15.5px] leading-relaxed text-ink-soft">
           {t('hero_sub')}
         </p>
 
-        {/* Two doors — the core navigation decision for two very different audiences */}
-        <div className="mt-10 grid gap-4 sm:grid-cols-2">
+        {/* Two doors — the core navigation decision for farmers and buyers */}
+        <div className="mt-9 grid gap-4 sm:grid-cols-2">
           <Link
             to="/grow-it"
             className="group relative overflow-hidden rounded-card bg-forest p-7 text-parchment shadow-soft transition hover:bg-forest-dark sm:p-8"
           >
             <span className="font-mono text-[11px] font-semibold uppercase tracking-[0.18em] text-turmeric">
-              For Farmers
+              🌾 {t('hero_for_farmers')}
             </span>
             <div className="mt-3 flex items-end justify-between gap-4">
               <div>
                 <h2 className="font-display text-2xl font-semibold leading-tight md:text-[1.7rem]">
                   {t('grow_card_title')}
                 </h2>
-                <p className="mt-2 text-sm text-parchment/75">
+                <p className="mt-2 text-sm text-parchment/80">
                   {t('hero_door_grow_sub')}
                 </p>
               </div>
-              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-parchment/15 text-lg transition group-hover:translate-x-1 group-hover:bg-parchment/25">
+              <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-parchment/15 text-lg transition group-hover:translate-x-1 group-hover:bg-parchment/25">
                 →
               </span>
             </div>
@@ -48,7 +48,7 @@ export default function Hero() {
             className="group relative overflow-hidden rounded-card border-2 border-clay/30 bg-parchment-dark p-7 text-ink shadow-soft transition hover:border-clay/60 sm:p-8"
           >
             <span className="font-mono text-[11px] font-semibold uppercase tracking-[0.18em] text-clay">
-              For Buyers
+              🛒 {t('hero_for_buyers')}
             </span>
             <div className="mt-3 flex items-end justify-between gap-4">
               <div>
@@ -59,7 +59,7 @@ export default function Hero() {
                   {t('hero_door_buy_sub')}
                 </p>
               </div>
-              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-clay/10 text-lg text-clay transition group-hover:translate-x-1 group-hover:bg-clay/20">
+              <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-clay/10 text-lg text-clay transition group-hover:translate-x-1 group-hover:bg-clay/20">
                 →
               </span>
             </div>

@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useLocation } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext.jsx'
 import { useOffers } from '../context/OffersContext.jsx'
 import { useLanguage } from '../context/LanguageContext.jsx'
@@ -17,10 +17,11 @@ function initials(name) {
 
 function NotificationBell({ className = '' }) {
   const { pendingCount, openPanel } = useOffers()
+  const { t } = useLanguage()
   return (
     <button
       onClick={openPanel}
-      aria-label="View offers"
+      aria-label={t('offers_panel_title')}
       className={
         'relative flex h-9 w-9 items-center justify-center rounded-full border border-line text-ink-soft transition hover:border-forest hover:text-forest ' +
         className
@@ -37,24 +38,25 @@ function NotificationBell({ className = '' }) {
 }
 
 function LanguageSwitcher({ className = '' }) {
-  const { lang, setLang, languages } = useLanguage()
+  const { lang, setLang, languages, t } = useLanguage()
   const [open, setOpen] = useState(false)
-  const current = languages.find((l) => l.code === lang)
+  const current = languages.find((l) => l.code === lang) || languages[0]
 
   return (
     <div className={'relative ' + className}>
       <button
         onClick={() => setOpen((v) => !v)}
-        aria-label="Change language"
-        className="flex h-9 items-center gap-1.5 rounded-full border border-line px-3 text-[12.5px] font-semibold text-ink-soft transition hover:border-forest hover:text-forest"
+        aria-label={t('choose_language')}
+        className="flex h-9 items-center gap-1.5 rounded-full border border-line bg-white px-3 text-[12.5px] font-semibold text-ink transition hover:border-forest hover:text-forest"
       >
-        <span>{current.flag}</span>
-        <span className="hidden sm:inline">{current.label}</span>
+        <span aria-hidden="true">🌐</span>
+        <span>{current.label}</span>
+        <span className="text-[10px] text-ink-faint">▾</span>
       </button>
       {open && (
         <>
           <div className="fixed inset-0 z-10" onClick={() => setOpen(false)} />
-          <div className="absolute right-0 z-20 mt-2 w-36 rounded-lg border border-line bg-white p-1.5 shadow-soft">
+          <div className="absolute right-0 z-20 mt-2 w-44 rounded-xl border border-line bg-white p-1.5 shadow-soft">
             {languages.map((l) => (
               <button
                 key={l.code}
@@ -63,11 +65,12 @@ function LanguageSwitcher({ className = '' }) {
                   setOpen(false)
                 }}
                 className={
-                  'flex w-full items-center gap-2 rounded-md px-2.5 py-2 text-left text-[13px] font-medium transition ' +
-                  (l.code === lang ? 'bg-forest/10 text-forest' : 'text-ink-soft hover:bg-forest/5')
+                  'flex w-full items-center justify-between rounded-lg px-3 py-2 text-left text-[13px] font-medium transition ' +
+                  (l.code === lang ? 'bg-forest/10 font-semibold text-forest' : 'text-ink-soft hover:bg-forest/5')
                 }
               >
-                <span>{l.flag}</span> {l.label}
+                <span>{l.label}</span>
+                {l.code === lang && <span className="text-xs text-forest">✓</span>}
               </button>
             ))}
           </div>
@@ -79,11 +82,12 @@ function LanguageSwitcher({ className = '' }) {
 
 function ProfileMenu({ user, onViewProfile, onLogout, t }) {
   const [open, setOpen] = useState(false)
-  const roleLabel = user.roles.includes('farmer') && user.roles.includes('buyer')
-    ? 'Farmer & Buyer'
-    : user.roles.includes('farmer')
-    ? 'Farmer'
-    : 'Buyer'
+  const roleLabel =
+    user.roles.includes('farmer') && user.roles.includes('buyer')
+      ? t('role_both')
+      : user.roles.includes('farmer')
+      ? t('role_farmer')
+      : t('role_buyer')
 
   return (
     <div className="relative">
@@ -104,7 +108,7 @@ function ProfileMenu({ user, onViewProfile, onLogout, t }) {
       {open && (
         <>
           <div className="fixed inset-0 z-10" onClick={() => setOpen(false)} />
-          <div className="absolute right-0 z-20 mt-2 w-52 rounded-lg border border-line bg-white p-1.5 shadow-soft">
+          <div className="absolute right-0 z-20 mt-2 w-56 rounded-xl border border-line bg-white p-1.5 shadow-soft">
             <div className="px-3 py-2">
               <p className="text-[13px] font-semibold text-ink">{user.name}</p>
               <p className="text-[12px] text-ink-soft">+91 {user.phone} · {roleLabel}</p>
@@ -115,7 +119,7 @@ function ProfileMenu({ user, onViewProfile, onLogout, t }) {
                 setOpen(false)
                 onViewProfile()
               }}
-              className="w-full rounded-md px-3 py-2 text-left text-[13px] font-medium text-ink-soft hover:bg-forest/5 hover:text-forest"
+              className="w-full rounded-lg px-3 py-2 text-left text-[13px] font-medium text-ink-soft hover:bg-forest/5 hover:text-forest"
             >
               {t('view_profile')}
             </button>
@@ -124,7 +128,7 @@ function ProfileMenu({ user, onViewProfile, onLogout, t }) {
                 setOpen(false)
                 onLogout()
               }}
-              className="w-full rounded-md px-3 py-2 text-left text-[13px] font-medium text-clay hover:bg-clay/5"
+              className="w-full rounded-lg px-3 py-2 text-left text-[13px] font-medium text-clay hover:bg-clay/5"
             >
               {t('log_out')}
             </button>
@@ -138,22 +142,23 @@ function ProfileMenu({ user, onViewProfile, onLogout, t }) {
 export default function Header() {
   const [mobileOpen, setMobileOpen] = useState(false)
   const [sideMenuOpen, setSideMenuOpen] = useState(false)
+  const { pathname } = useLocation()
   const { isAuthenticated, user, openAuthModal, openProfileModal, logout } = useAuth()
   const { t } = useLanguage()
 
   const NAV = [
-    { to: '/', label: t('nav_home') },
-    { to: '/grow-it', label: t('nav_grow') },
-    { to: '/buy-it', label: t('nav_buy') },
+    { to: '/', label: t('nav_home'), icon: '🏠' },
+    { to: '/grow-it', label: t('nav_grow'), icon: '🌾' },
+    { to: '/buy-it', label: t('nav_buy'), icon: '🛒' },
   ]
 
   return (
-    <header className="sticky top-0 z-40 border-b border-line bg-parchment/90 backdrop-blur">
-      <div className="mx-auto flex h-[68px] max-w-7xl items-center justify-between px-5 md:px-8">
-        <div className="flex items-center gap-3">
+    <header className="sticky top-0 z-40 border-b border-line bg-parchment/95 backdrop-blur">
+      <div className="mx-auto flex h-[68px] max-w-7xl items-center justify-between px-4 md:px-8">
+        <div className="flex items-center gap-2.5 sm:gap-3">
           <button
             onClick={() => setSideMenuOpen(true)}
-            aria-label="Open menu"
+            aria-label="Menu"
             className="flex h-9 w-9 items-center justify-center rounded-lg border border-line text-ink-soft transition hover:border-forest hover:text-forest"
           >
             <div className="space-y-[3.5px]">
@@ -163,7 +168,7 @@ export default function Header() {
             </div>
           </button>
 
-          <Link to="/" className="flex items-center gap-2.5">
+          <Link to="/" className="flex items-center gap-2">
             <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-forest text-base">
               🌿
             </span>
@@ -174,15 +179,24 @@ export default function Header() {
         </div>
 
         <nav className="hidden items-center gap-1 md:flex">
-          {NAV.map((n) => (
-            <Link
-              key={n.to}
-              to={n.to}
-              className="rounded-full px-4 py-2 text-[13.5px] font-medium text-ink-soft transition hover:bg-forest/10 hover:text-forest"
-            >
-              {n.label}
-            </Link>
-          ))}
+          {NAV.map((n) => {
+            const active = pathname === n.to
+            return (
+              <Link
+                key={n.to}
+                to={n.to}
+                className={
+                  'flex items-center gap-1.5 rounded-full px-4 py-2 text-[13.5px] font-semibold transition ' +
+                  (active
+                    ? 'bg-forest/10 text-forest'
+                    : 'text-ink-soft hover:bg-forest/5 hover:text-forest')
+                }
+              >
+                <span aria-hidden="true">{n.icon}</span>
+                {n.label}
+              </Link>
+            )
+          })}
         </nav>
 
         <div className="hidden items-center gap-2 md:flex">
@@ -195,14 +209,14 @@ export default function Header() {
           ) : (
             <>
               <button
-                onClick={openAuthModal}
+                onClick={() => openAuthModal()}
                 className="rounded-full border border-line px-4 py-2 text-[13px] font-semibold text-ink-soft transition hover:border-forest hover:text-forest"
               >
                 {t('log_in')}
               </button>
               <button
-                onClick={openAuthModal}
-                className="rounded-full bg-forest px-5 py-2 text-[13px] font-semibold text-parchment shadow-soft transition hover:bg-forest-dark"
+                onClick={() => openAuthModal()}
+                className="rounded-full bg-forest px-5 py-2 text-[13px] font-semibold text-parchment shadow-soft transition-all duration-200 ease-premium hover:bg-forest-dark active:scale-[0.96]"
               >
                 {t('join_free')}
               </button>
@@ -216,10 +230,9 @@ export default function Header() {
           <button
             className="flex h-9 w-9 items-center justify-center rounded-lg border border-line"
             onClick={() => setMobileOpen((v) => !v)}
-            aria-label="Toggle nav"
+            aria-label="Menu"
             aria-expanded={mobileOpen}
           >
-            <span className="sr-only">Menu</span>
             <span className="text-base">⋯</span>
           </button>
         </div>
@@ -233,8 +246,9 @@ export default function Header() {
                 key={n.to}
                 to={n.to}
                 onClick={() => setMobileOpen(false)}
-                className="rounded-lg px-3 py-2.5 text-sm font-medium text-ink-soft hover:bg-forest/10 hover:text-forest"
+                className="flex items-center gap-2 rounded-lg px-3 py-2.5 text-sm font-medium text-ink-soft hover:bg-forest/10 hover:text-forest"
               >
+                <span>{n.icon}</span>
                 {n.label}
               </Link>
             ))}

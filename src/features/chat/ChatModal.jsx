@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import Modal from '../../components/Modal.jsx'
+import { useLanguage } from '../../context/LanguageContext.jsx'
 import { CHAT_CONTACTS, MANDI_RATES } from './chatData.js'
 
 const TABS = [
@@ -59,6 +60,7 @@ function MessageBubble({ m }) {
 }
 
 export default function ChatModal({ open, onClose }) {
+  const { t } = useLanguage()
   const [activeId, setActiveId] = useState(CHAT_CONTACTS[0].id)
   const [threads, setThreads] = useState(() =>
     Object.fromEntries(CHAT_CONTACTS.map((c) => [c.id, c.seed]))
@@ -89,7 +91,7 @@ export default function ChatModal({ open, onClose }) {
   }, [messages, typing])
 
   function appendMessage(msg) {
-    setThreads((t) => ({ ...t, [activeId]: [...t[activeId], msg] }))
+    setThreads((prev) => ({ ...prev, [activeId]: [...prev[activeId], msg] }))
   }
 
   function triggerReply() {
@@ -122,7 +124,7 @@ export default function ChatModal({ open, onClose }) {
     e.preventDefault()
     const amt = Number(paymentAmount)
     if (!amt) return
-    appendMessage({ from: 'me', type: 'payment', amount: amt, text: `Payment bheja: ₹${amt}` })
+    appendMessage({ from: 'me', type: 'payment', amount: amt, text: `Payment sent: ₹${amt}` })
     setPaymentAmount('')
     setPaymentOpen(false)
     triggerReply()
@@ -132,8 +134,8 @@ export default function ChatModal({ open, onClose }) {
     appendMessage({
       from: 'me',
       type: 'catalog',
-      items: ['🌾 Gehun 50kg', '🧅 Pyaaz 20kg', '🌿 Dhaniya 5kg'],
-      text: 'Hamara catalog dekho:',
+      items: ['🌾 Wheat 50kg', '🧅 Onion 20kg', '🌿 Coriander 5kg'],
+      text: 'Catalog:',
     })
     triggerReply()
   }
@@ -147,8 +149,8 @@ export default function ChatModal({ open, onClose }) {
     <Modal open={open} onClose={onClose} maxWidth="max-w-3xl">
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h2 className="font-display text-2xl font-semibold text-ink">Kisaan Chat</h2>
-          <p className="mt-1 text-sm text-ink-soft">Message farmers and buyers directly — no middleman in between.</p>
+          <h2 className="font-display text-2xl font-semibold text-ink">{t('chat_title')}</h2>
+          <p className="mt-1 text-sm text-ink-soft">{t('chat_sub')}</p>
         </div>
         <div className="relative">
           <button
@@ -160,7 +162,7 @@ export default function ChatModal({ open, onClose }) {
           {ratesOpen && (
             <div className="absolute right-0 z-10 mt-2 w-56 rounded-lg border border-line bg-white p-2 shadow-soft">
               <p className="mb-1.5 px-2 font-mono text-[10px] font-semibold uppercase tracking-wider text-ink-soft">
-                Today&rsquo;s mandi bhav
+                {t('mandi_modal_title')}
               </p>
               {MANDI_RATES.map((r) => (
                 <div key={r.crop} className="flex items-center justify-between rounded-md px-2 py-1.5 text-[12.5px] hover:bg-parchment-dark">
@@ -181,20 +183,20 @@ export default function ChatModal({ open, onClose }) {
               type="text"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              placeholder="Farmer, mandi khojo…"
+              placeholder={t('chat_search_placeholder')}
               className="w-full rounded-full border border-line bg-white px-3 py-1.5 text-[12.5px] text-ink outline-none focus:border-forest"
             />
             <div className="mt-2 flex flex-wrap gap-1">
-              {TABS.map((t) => (
+              {TABS.map((item) => (
                 <button
-                  key={t.id}
-                  onClick={() => setTab(t.id)}
+                  key={item.id}
+                  onClick={() => setTab(item.id)}
                   className={
                     'rounded-full px-2 py-1 text-[10.5px] font-semibold transition ' +
-                    (tab === t.id ? 'bg-forest text-parchment' : 'bg-white text-ink-soft hover:bg-forest/10')
+                    (tab === item.id ? 'bg-forest text-parchment' : 'bg-white text-ink-soft hover:bg-forest/10')
                   }
                 >
-                  {t.label}
+                  {item.label}
                 </button>
               ))}
             </div>
@@ -233,12 +235,8 @@ export default function ChatModal({ open, onClose }) {
               </button>
             ))}
             {contacts.length === 0 && (
-              <p className="p-4 text-center text-[12.5px] text-ink-soft">Koi contact nahi mila</p>
+              <p className="p-4 text-center text-[12.5px] text-ink-soft">{t('chat_no_contacts')}</p>
             )}
-          </div>
-
-          <div className="border-t border-line bg-turmeric/10 px-3 py-2 text-[11px] font-medium text-turmeric-dark">
-            🌧️ Rain alert: heavy rain in 2 hrs — advise farmers to cover crops
           </div>
         </div>
 
@@ -306,7 +304,7 @@ export default function ChatModal({ open, onClose }) {
                 className="flex-1 rounded-full border border-line bg-white px-3.5 py-1.5 text-[12.5px] outline-none focus:border-forest"
               />
               <button type="submit" className="rounded-full bg-forest px-3.5 py-1.5 text-[12px] font-semibold text-parchment">
-                Send
+                {t('chat_send')}
               </button>
               <button type="button" onClick={() => setPaymentOpen(false)} className="rounded-full border border-line px-2.5 py-1.5 text-[12px] text-ink-soft">
                 ✕
@@ -315,17 +313,17 @@ export default function ChatModal({ open, onClose }) {
           )}
 
           <div className="flex gap-1.5 border-t border-line bg-white px-3 pt-2">
-            <button onClick={() => showToast('📸 Camera khul raha hai (demo)')} className="rounded-full px-2.5 py-1 text-[11px] font-medium text-ink-soft hover:bg-parchment-dark">
+            <button onClick={() => showToast('📸 Demo preview')} className="rounded-full px-2.5 py-1 text-[11px] font-medium text-ink-soft hover:bg-parchment-dark">
               📷 Photo
             </button>
             <button onClick={() => setPaymentOpen((v) => !v)} className="rounded-full px-2.5 py-1 text-[11px] font-medium text-ink-soft hover:bg-parchment-dark">
-              💰 Payment
+              💰 UPI
             </button>
             <button onClick={sendCatalog} className="rounded-full px-2.5 py-1 text-[11px] font-medium text-ink-soft hover:bg-parchment-dark">
               🌾 Catalog
             </button>
             <button onClick={() => setRatesOpen((v) => !v)} className="rounded-full px-2.5 py-1 text-[11px] font-medium text-ink-soft hover:bg-parchment-dark">
-              📈 Mandi Bhav
+              📈 {t('nav_mandi')}
             </button>
           </div>
 
@@ -334,11 +332,11 @@ export default function ChatModal({ open, onClose }) {
               type="text"
               value={draft}
               onChange={(e) => setDraft(e.target.value)}
-              placeholder="Type a message…"
+              placeholder={t('chat_type_placeholder')}
               className="flex-1 rounded-full border border-line bg-parchment-dark px-4 py-2 text-[13px] text-ink outline-none focus:border-forest"
             />
             <button type="submit" className="rounded-full bg-forest px-4 py-2 text-[13px] font-semibold text-parchment transition hover:bg-forest-dark">
-              Send
+              {t('chat_send')}
             </button>
           </form>
         </div>

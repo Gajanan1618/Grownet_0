@@ -7,7 +7,7 @@ import RoleStep from './RoleStep.jsx'
 import SuccessStep from './SuccessStep.jsx'
 
 export default function AuthModal() {
-  const { modalOpen, closeAuthModal, completeSignup, user } = useAuth()
+  const { modalOpen, authPrefill, closeAuthModal, completeSignup, user } = useAuth()
   const [step, setStep] = useState('phone') // phone -> otp -> role -> success
   const [phone, setPhone] = useState('')
   const [demoOtp, setDemoOtp] = useState('')
@@ -17,10 +17,11 @@ export default function AuthModal() {
   useEffect(() => {
     if (modalOpen) {
       setStep('phone')
-      setPhone('')
+      setPhone(authPrefill?.phone || '')
+      setDemoOtp('')
       setFinalUser(null)
     }
-  }, [modalOpen])
+  }, [modalOpen, authPrefill])
 
   function handlePhoneSubmit(digits, otp) {
     setPhone(digits)
@@ -46,11 +47,11 @@ export default function AuthModal() {
 
   return (
     <Modal open={modalOpen} onClose={closeAuthModal} maxWidth="max-w-[420px]">
-      {step === 'phone' && <PhoneStep onSubmit={handlePhoneSubmit} />}
+      {step === 'phone' && <PhoneStep initialPhone={authPrefill?.phone || ''} onSubmit={handlePhoneSubmit} />}
       {step === 'otp' && (
         <OtpStep phone={phone} initialDemoOtp={demoOtp} onBack={() => setStep('phone')} onVerified={handleVerified} />
       )}
-      {step === 'role' && <RoleStep onComplete={handleRoleComplete} />}
+      {step === 'role' && <RoleStep initialName={authPrefill?.name || ''} onComplete={handleRoleComplete} />}
       {step === 'success' && (finalUser || user) && (
         <SuccessStep name={(finalUser || user).name} roles={(finalUser || user).roles} onClose={closeAuthModal} />
       )}

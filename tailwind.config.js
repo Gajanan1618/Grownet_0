@@ -31,14 +31,41 @@ export default {
         line: '#DDD2B8',
       },
       fontFamily: {
-        // Neither Fraunces, Inter, nor IBM Plex Mono cover Devanagari glyphs —
-        // appending a Devanagari font at the end of each stack means Latin
-        // text still renders in the brand font, while any Hindi/Marathi
-        // characters automatically fall through to a font that actually
-        // supports them, instead of an inconsistent OS fallback.
-        display: ['Fraunces', '"Noto Serif Devanagari"', 'ui-serif', 'Georgia', 'serif'],
-        body: ['Inter', '"Noto Sans Devanagari"', 'ui-sans-serif', 'system-ui', 'sans-serif'],
-        mono: ['"IBM Plex Mono"', '"Noto Sans Devanagari"', 'ui-monospace', 'monospace'],
+        // Fallback stacks for Devanagari, Gurmukhi, Gujarati, Tamil, and Telugu
+        // so regional scripts render cleanly alongside Latin brand typography.
+        display: [
+          'Fraunces',
+          '"Noto Serif Devanagari"',
+          '"Noto Sans Devanagari"',
+          '"Noto Sans Gurmukhi"',
+          '"Noto Sans Gujarati"',
+          '"Noto Sans Tamil"',
+          '"Noto Sans Telugu"',
+          'ui-serif',
+          'Georgia',
+          'serif',
+        ],
+        body: [
+          'Inter',
+          '"Noto Sans Devanagari"',
+          '"Noto Sans Gurmukhi"',
+          '"Noto Sans Gujarati"',
+          '"Noto Sans Tamil"',
+          '"Noto Sans Telugu"',
+          'ui-sans-serif',
+          'system-ui',
+          'sans-serif',
+        ],
+        mono: [
+          '"IBM Plex Mono"',
+          '"Noto Sans Devanagari"',
+          '"Noto Sans Gurmukhi"',
+          '"Noto Sans Gujarati"',
+          '"Noto Sans Tamil"',
+          '"Noto Sans Telugu"',
+          'ui-monospace',
+          'monospace',
+        ],
       },
       borderRadius: {
         card: '18px',
@@ -71,6 +98,15 @@ export default {
         shake: 'shake 0.4s ease',
         float: 'float 5s ease-in-out infinite',
         'slide-up': 'slideUp 0.8s cubic-bezier(0.2,0.8,0.3,1) both',
+      },
+      transitionTimingFunction: {
+        // A deliberate "ease-out-expo"-style curve — snappy start, soft
+        // landing. Used for every card/hover lift so motion feels designed
+        // rather than left at the browser default.
+        premium: 'cubic-bezier(0.19, 1, 0.22, 1)',
+      },
+      transitionDuration: {
+        400: '400ms',
       },
     },
   },

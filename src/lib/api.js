@@ -32,14 +32,15 @@ async function request(path, { method = 'GET', body } = {}) {
   return data
 }
 
-export function timeAgo(iso) {
+export function timeAgo(iso, t) {
+  if (!iso) return ''
   const mins = Math.floor((Date.now() - new Date(iso).getTime()) / 60000)
-  if (mins < 1) return 'Just now'
-  if (mins < 60) return `${mins} min ago`
+  if (mins < 1) return t ? t('time_just_now') : 'Just now'
+  if (mins < 60) return `${mins}${t ? t('time_min_ago') : 'm ago'}`
   const hrs = Math.floor(mins / 60)
-  if (hrs < 24) return `${hrs} hour${hrs > 1 ? 's' : ''} ago`
+  if (hrs < 24) return `${hrs}${t ? t('time_hr_ago') : 'h ago'}`
   const days = Math.floor(hrs / 24)
-  return `${days} day${days > 1 ? 's' : ''} ago`
+  return `${days}${t ? t('time_day_ago') : 'd ago'}`
 }
 
 export const api = {
@@ -52,9 +53,13 @@ export const api = {
   confirmEmail: () => request('/users/me/email/confirm', { method: 'POST' }),
   listListings: () => request('/listings'),
   createListing: (body) => request('/listings', { method: 'POST', body }),
+  updateListing: (id, body) => request(`/listings/${id}`, { method: 'PATCH', body }),
+  deleteListing: (id) => request(`/listings/${id}`, { method: 'DELETE' }),
   offerOnListing: (id, body) => request(`/listings/${id}/offers`, { method: 'POST', body }),
   listRequirements: () => request('/requirements'),
   createRequirement: (body) => request('/requirements', { method: 'POST', body }),
+  updateRequirement: (id, body) => request(`/requirements/${id}`, { method: 'PATCH', body }),
+  deleteRequirement: (id) => request(`/requirements/${id}`, { method: 'DELETE' }),
   offerOnRequirement: (id, body) => request(`/requirements/${id}/offers`, { method: 'POST', body }),
   listReceivedOffers: () => request('/offers'),
   respondToOffer: (id, status) => request(`/offers/${id}`, { method: 'PATCH', body: { status } }),

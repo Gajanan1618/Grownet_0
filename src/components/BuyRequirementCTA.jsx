@@ -4,21 +4,35 @@ import { useLanguage } from '../context/LanguageContext.jsx'
 import RequirementForm from '../features/buyer-market/RequirementForm.jsx'
 
 export default function BuyRequirementCTA() {
-  const { isAuthenticated, user, openAuthModal } = useAuth()
+  const { isAuthenticated, user, openAuthModal, ensureRole } = useAuth()
   const { t } = useLanguage()
   const [formOpen, setFormOpen] = useState(false)
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState('')
 
-  function handleOpen(e) {
+  async function handleOpen(e) {
     e.preventDefault()
     if (!isAuthenticated) {
       openAuthModal()
       return
     }
+    setError('')
+    if (!user.roles.includes('buyer')) {
+      setBusy(true)
+      try {
+        await ensureRole('buyer')
+      } catch (err) {
+        setError(err.message)
+        setBusy(false)
+        return
+      }
+      setBusy(false)
+    }
     setFormOpen(true)
   }
 
   return (
-    <section className="bg-clay py-16 text-parchment md:py-20">
+    <section className="bg-clay py-14 text-parchment md:py-18">
       <div className="mx-auto flex max-w-7xl flex-col items-start gap-8 px-5 md:flex-row md:items-center md:justify-between md:px-8">
         <div className="max-w-lg">
           <span className="font-mono text-[11px] font-semibold uppercase tracking-[0.18em] text-turmeric-light">
@@ -27,7 +41,7 @@ export default function BuyRequirementCTA() {
           <h2 className="mt-2 font-display text-3xl font-semibold leading-tight tracking-tight md:text-4xl">
             {t('buy_board_title')}
           </h2>
-          <p className="mt-3 text-[15px] leading-relaxed text-parchment/80">
+          <p className="mt-3 text-[15px] leading-relaxed text-parchment/85">
             {t('buy_board_sub')}
           </p>
         </div>
@@ -43,17 +57,19 @@ export default function BuyRequirementCTA() {
               </span>
               <div className="text-[13px]">
                 <p className="font-semibold">{user.name}</p>
-                <p className="text-parchment/70">+91 {user.phone}</p>
+                <p className="text-parchment/75">+91 {user.phone}</p>
               </div>
             </div>
           ) : (
-            <p className="mb-5 text-[13.5px] leading-relaxed text-parchment/80">
+            <p className="mb-5 text-[13.5px] leading-relaxed text-parchment/85">
               {t('buy_cta_guest_msg')}
             </p>
           )}
+          {error && <p className="mb-3 text-[12.5px] font-medium text-turmeric-light">{error}</p>}
           <button
             type="submit"
-            className="w-full rounded-full bg-turmeric py-3 text-[13.5px] font-semibold text-forest-dark transition hover:bg-turmeric-light"
+            disabled={busy}
+            className="w-full rounded-full bg-turmeric py-3 text-[13.5px] font-semibold text-forest-dark transition hover:bg-turmeric-light disabled:opacity-60"
           >
             {isAuthenticated ? t('buy_cta_submit_authed') : t('buy_cta_submit_guest')}
           </button>

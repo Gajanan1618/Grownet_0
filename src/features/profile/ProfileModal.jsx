@@ -3,6 +3,7 @@ import Modal from '../../components/Modal.jsx'
 import SectionLabel from '../../components/SectionLabel.jsx'
 import { Field, inputClass } from '../../components/FormField.jsx'
 import { useAuth } from '../../context/AuthContext.jsx'
+import { useLanguage } from '../../context/LanguageContext.jsx'
 import { compressImage } from '../../lib/image.js'
 
 function initials(name = '') {
@@ -15,7 +16,7 @@ function initials(name = '') {
     .toUpperCase()
 }
 
-function EmailVerify({ user }) {
+function EmailVerify({ user, t }) {
   const { sendEmailVerification, confirmEmail } = useAuth()
   const [email, setEmail] = useState(user.email || '')
   const [sent, setSent] = useState(false)
@@ -37,7 +38,7 @@ function EmailVerify({ user }) {
       <div className="flex items-center gap-2 rounded-lg border border-forest/30 bg-forest/5 px-3.5 py-2.5 text-[13px]">
         <span className="text-forest">✓</span>
         <span className="text-ink-soft">
-          Verified — <span className="font-medium text-ink">{user.email}</span>
+          {t('profile_email_verified')} <span className="font-medium text-ink">{user.email}</span>
         </span>
       </div>
     )
@@ -46,14 +47,13 @@ function EmailVerify({ user }) {
   if (sent) {
     return (
       <div className="rounded-lg border border-dashed border-line bg-parchment-dark px-3.5 py-3 text-[12.5px] text-ink-soft">
-        Verification link sent to <span className="font-semibold text-ink">{email}</span> (demo — no
-        real email is sent).
+        {t('profile_email_demo_sent')} <span className="font-semibold text-ink">{email}</span>
         <button
           type="button"
           onClick={() => run(confirmEmail)}
           className="mt-2 block w-full rounded-full bg-forest py-2 text-[12.5px] font-semibold text-parchment transition hover:bg-forest-dark"
         >
-          Simulate clicking the link →
+          {t('profile_email_demo_confirm')}
         </button>
         {errEl}
       </div>
@@ -62,51 +62,53 @@ function EmailVerify({ user }) {
 
   return (
     <div>
-    <div className="flex gap-2">
-      <input
-        type="email"
-        placeholder="you@example.com"
-        value={email}
-        onChange={(e) => setEmail(e.target.value)}
-        className="flex-1 rounded-lg border border-line bg-white px-3 py-2 text-sm text-ink outline-none focus:border-forest"
-      />
-      <button
-        type="button"
-        disabled={!isValidEmail}
-        onClick={() => run(async () => { await sendEmailVerification(email); setSent(true) })}
-        className={
-          'shrink-0 rounded-lg px-3.5 py-2 text-[12.5px] font-semibold transition ' +
-          (isValidEmail ? 'bg-forest text-parchment hover:bg-forest-dark' : 'cursor-not-allowed bg-line text-ink-faint')
-        }
-      >
-        Verify
-      </button>
-    </div>
-    {errEl}
+      <div className="flex gap-2">
+        <input
+          type="email"
+          placeholder="you@example.com"
+          value={email}
+          onChange={(e) => setEmail(e.target.value)}
+          className="flex-1 rounded-lg border border-line bg-white px-3 py-2 text-sm text-ink outline-none focus:border-forest"
+        />
+        <button
+          type="button"
+          disabled={!isValidEmail}
+          onClick={() => run(async () => { await sendEmailVerification(email); setSent(true) })}
+          className={
+            'shrink-0 rounded-lg px-3.5 py-2 text-[12.5px] font-semibold transition ' +
+            (isValidEmail ? 'bg-forest text-parchment hover:bg-forest-dark' : 'cursor-not-allowed bg-line text-ink-faint')
+          }
+        >
+          {t('profile_email_verify_btn')}
+        </button>
+      </div>
+      {errEl}
     </div>
   )
 }
 
 export default function ProfileModal() {
   const { user, profileModalOpen, closeProfileModal, updateProfile } = useAuth()
+  const { t } = useLanguage()
   const fileInputRef = useRef(null)
 
   const [form, setForm] = useState(null)
   const [saved, setSaved] = useState(false)
   const [error, setError] = useState('')
 
-  // (re)initialise the editable copy whenever the modal opens for the current user,
-  // and clear it on close so the next open re-syncs from the latest user data
   useEffect(() => {
     if (profileModalOpen && user) {
       setForm({
         name: user.name || '',
+        roles: user.roles || ['farmer'],
         village: user.village || '',
         businessName: user.businessName || '',
         aadhaarLast4: user.aadhaarLast4 || '',
         upiId: user.upiId || '',
         gstin: user.gstin || '',
       })
+      setError('')
+      setSaved(false)
     } else {
       setForm(null)
     }
@@ -115,21 +117,30 @@ export default function ProfileModal() {
 
   if (!user || !form) return null
 
-  const isFarmer = user.roles.includes('farmer')
+  const isFarmer = form.roles.includes('farmer')
 
   const steps = [
-    { done: !!user.name, label: 'Add your name' },
-    { done: !!user.photoUrl, label: 'Add a profile photo' },
-    { done: user.emailVerified, label: 'Verify your email' },
-    { done: !!user.village, label: 'Add your village / district' },
-    { done: (user.aadhaarLast4 || '').length === 4, label: 'Add Aadhaar for verification' },
-    { done: !!user.upiId, label: 'Add UPI ID for payouts' },
+    { done: !!user.name, label: t('profile_step_name') },
+    { done: !!user.photoUrl, label: t('profile_step_photo') },
+    { done: user.emailVerified, label: t('profile_step_email') },
+    { done: !!user.village, label: t('profile_step_village') },
+    { done: (user.aadhaarLast4 || '').length === 4, label: t('profile_step_aadhaar') },
+    { done: !!user.upiId, label: t('profile_step_upi') },
   ]
   const doneCount = steps.filter((s) => s.done).length
   const pct = Math.round((doneCount / steps.length) * 100)
 
   function set(key, val) {
     setForm((f) => ({ ...f, [key]: val }))
+  }
+
+  function toggleRole(role) {
+    setForm((f) => {
+      const has = f.roles.includes(role)
+      if (has && f.roles.length === 1) return f // keep at least one role
+      const next = has ? f.roles.filter((r) => r !== role) : [...f.roles, role]
+      return { ...f, roles: next }
+    })
   }
 
   function handlePhoto(e) {
@@ -143,11 +154,11 @@ export default function ProfileModal() {
   async function handleSave(e) {
     e.preventDefault()
     if (form.aadhaarLast4 && !/^\d{4}$/.test(form.aadhaarLast4)) {
-      setError('Aadhaar field should be exactly 4 digits')
+      setError(t('profile_err_aadhaar'))
       return
     }
     if (form.upiId && !/^[\w.-]+@[\w.-]+$/.test(form.upiId)) {
-      setError('Enter a valid UPI ID, e.g. name@bank')
+      setError(t('profile_err_upi'))
       return
     }
     setError('')
@@ -175,7 +186,7 @@ export default function ProfileModal() {
           <button
             type="button"
             onClick={() => fileInputRef.current?.click()}
-            aria-label="Change photo"
+            aria-label={t('profile_step_photo')}
             className="absolute -bottom-1 -right-1 flex h-6 w-6 items-center justify-center rounded-full border-2 border-parchment bg-turmeric text-[11px]"
           >
             📷
@@ -187,8 +198,8 @@ export default function ProfileModal() {
           <p className="text-[12.5px] text-ink-soft">+91 {user.phone}</p>
           <div className="mt-1 flex gap-1.5">
             {user.roles.map((r) => (
-              <span key={r} className="rounded-full bg-forest/10 px-2 py-0.5 text-[10.5px] font-semibold capitalize text-forest">
-                {r}
+              <span key={r} className="rounded-full bg-forest/10 px-2 py-0.5 text-[10.5px] font-semibold text-forest">
+                {r === 'farmer' ? t('role_farmer') : t('role_buyer')}
               </span>
             ))}
           </div>
@@ -198,7 +209,7 @@ export default function ProfileModal() {
       {/* Completion checklist */}
       <div className="mt-5 rounded-lg border border-line bg-white p-4">
         <div className="mb-2 flex items-center justify-between">
-          <span className="text-[13px] font-semibold text-ink">Complete your profile</span>
+          <span className="text-[13px] font-semibold text-ink">{t('profile_complete_title')}</span>
           <span className="font-mono text-[12px] font-semibold text-turmeric-dark">{pct}%</span>
         </div>
         <div className="mb-3 h-1.5 w-full overflow-hidden rounded-full bg-line">
@@ -215,12 +226,37 @@ export default function ProfileModal() {
       </div>
 
       <form onSubmit={handleSave}>
-        <SectionLabel>📧 Contact &amp; verification</SectionLabel>
-        <EmailVerify user={user} />
+        <SectionLabel>{t('profile_section_roles')}</SectionLabel>
+        <p className="mb-2.5 text-[12px] text-ink-soft">{t('profile_roles_hint')}</p>
+        <div className="grid grid-cols-2 gap-2.5">
+          {['farmer', 'buyer'].map((role) => {
+            const active = form.roles.includes(role)
+            return (
+              <button
+                key={role}
+                type="button"
+                onClick={() => toggleRole(role)}
+                className={
+                  'flex items-center justify-center gap-2 rounded-lg border px-3 py-2.5 text-[13px] font-semibold transition ' +
+                  (active
+                    ? 'border-forest bg-forest/10 text-forest'
+                    : 'border-line bg-white text-ink-soft hover:border-ink-faint')
+                }
+              >
+                <span>{role === 'farmer' ? '🌾' : '🛒'}</span>
+                <span>{role === 'farmer' ? t('role_farmer') : t('role_buyer')}</span>
+                {active && <span className="text-xs">✓</span>}
+              </button>
+            )
+          })}
+        </div>
 
-        <SectionLabel>🧾 Identity &amp; payouts</SectionLabel>
+        <SectionLabel>{t('profile_section_contact')}</SectionLabel>
+        <EmailVerify user={user} t={t} />
+
+        <SectionLabel>{t('profile_section_identity')}</SectionLabel>
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-          <Field label="Aadhaar" hint="last 4 digits only">
+          <Field label={t('profile_aadhaar')} hint={t('profile_aadhaar_hint')}>
             <input
               type="text"
               inputMode="numeric"
@@ -231,7 +267,7 @@ export default function ProfileModal() {
               className={inputClass}
             />
           </Field>
-          <Field label="UPI ID" required={isFarmer} hint="for receiving payouts">
+          <Field label={t('profile_upi')} required={isFarmer} hint={t('profile_upi_hint')}>
             <input
               type="text"
               placeholder="yourname@upi"
@@ -242,9 +278,9 @@ export default function ProfileModal() {
           </Field>
         </div>
 
-        <SectionLabel>🏢 Business details</SectionLabel>
+        <SectionLabel>{t('profile_section_business')}</SectionLabel>
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-          <Field label="Business / farm name" hint="optional">
+          <Field label={t('profile_business_name')} hint={t('profile_optional')}>
             <input
               type="text"
               placeholder="Ramdass Farms"
@@ -253,7 +289,7 @@ export default function ProfileModal() {
               className={inputClass}
             />
           </Field>
-          <Field label="GSTIN" hint="optional, for business buyers">
+          <Field label={t('profile_gstin')} hint={t('profile_gstin_hint')}>
             <input
               type="text"
               placeholder="22AAAAA0000A1Z5"
@@ -264,9 +300,9 @@ export default function ProfileModal() {
           </Field>
         </div>
 
-        <SectionLabel>✏️ Basic info</SectionLabel>
+        <SectionLabel>{t('profile_section_basic')}</SectionLabel>
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-          <Field label="Name" required>
+          <Field label={t('profile_name')} required>
             <input
               type="text"
               value={form.name}
@@ -274,10 +310,10 @@ export default function ProfileModal() {
               className={inputClass}
             />
           </Field>
-          <Field label="Village / district" required>
+          <Field label={t('profile_village')} required>
             <input
               type="text"
-              placeholder="Ajnala, Amritsar"
+              placeholder={t('listing_village_placeholder')}
               value={form.village}
               onChange={(e) => set('village', e.target.value)}
               className={inputClass}
@@ -291,7 +327,7 @@ export default function ProfileModal() {
           type="submit"
           className="mt-6 w-full rounded-full bg-forest py-2.5 text-[13px] font-semibold text-parchment transition hover:bg-forest-dark"
         >
-          {saved ? 'Saved ✓' : 'Save changes'}
+          {saved ? t('profile_saved') : t('profile_save')}
         </button>
       </form>
     </Modal>

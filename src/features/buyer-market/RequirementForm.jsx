@@ -1,18 +1,24 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import Modal from '../../components/Modal.jsx'
 import SectionLabel from '../../components/SectionLabel.jsx'
 import { Field, inputClass } from '../../components/FormField.jsx'
 import { useAuth } from '../../context/AuthContext.jsx'
+import { useLanguage } from '../../context/LanguageContext.jsx'
 import { useRequirements } from '../../context/RequirementsContext.jsx'
 import { CATEGORIES } from '../../data/crops.js'
 
 const UNITS = ['kg', 'quintal', 'tonne', 'litre']
-const QUALITIES = ['Standard', 'Good', 'Premium', 'Organic']
+const QUALITIES = [
+  { value: 'Standard', key: 'grade_standard' },
+  { value: 'Good', key: 'grade_good' },
+  { value: 'Premium', key: 'grade_premium' },
+  { value: 'Organic', key: 'grade_organic' },
+]
 const URGENCIES = [
-  { id: 'normal', label: '🟢 Normal', sub: 'Flexible' },
-  { id: 'soon', label: '🟡 Soon', sub: '3–5 days' },
-  { id: 'urgent', label: '🔴 Urgent', sub: '48 hours' },
+  { id: 'normal', icon: '🟢', labelKey: 'urgency_normal_label', subKey: 'urgency_normal_sub' },
+  { id: 'soon', icon: '🟡', labelKey: 'urgency_soon_label', subKey: 'urgency_soon_sub' },
+  { id: 'urgent', icon: '🔴', labelKey: 'urgency_urgent_label', subKey: 'urgency_urgent_sub' },
 ]
 const FIELD_CATEGORIES = CATEGORIES.filter((c) => c.id !== 'all')
 
@@ -34,10 +40,20 @@ function emptyForm(user) {
 export default function RequirementForm({ open, onClose }) {
   const { user } = useAuth()
   const { addRequirement } = useRequirements()
+  const { t } = useLanguage()
   const [saving, setSaving] = useState(false)
   const [form, setForm] = useState(() => emptyForm(user))
   const [error, setError] = useState('')
   const [submitted, setSubmitted] = useState(false)
+
+  useEffect(() => {
+    if (open) {
+      setForm((prev) => ({
+        ...prev,
+        loc: prev.loc || user?.village || '',
+      }))
+    }
+  }, [open, user?.village])
 
   function set(key, val) {
     setForm((f) => ({ ...f, [key]: val }))
@@ -54,25 +70,25 @@ export default function RequirementForm({ open, onClose }) {
 
   async function handleSubmit(e) {
     e.preventDefault()
-    if (!form.category || !form.product || !form.quantity || !form.maxPrice || !form.loc) {
-      setError('Please fill all required fields marked with *')
+    if (!form.category || !form.product.trim() || !form.quantity || !form.maxPrice || !form.loc.trim()) {
+      setError(t('listing_required_err'))
       return
     }
     setError('')
     setSaving(true)
     try {
       await addRequirement({
-      category: form.category,
-      product: form.product,
-      loc: form.loc,
-      qty: Number(form.quantity),
-      unit: form.unit,
-      quality: form.quality,
-      maxPrice: Number(form.maxPrice),
-      needBy: form.needBy,
-      urgency: form.urgency,
-      desc: form.desc || 'No additional details provided.',
-      tags: [form.quality + ' quality'],
+        category: form.category,
+        product: form.product.trim(),
+        loc: form.loc.trim(),
+        qty: Number(form.quantity),
+        unit: form.unit,
+        quality: form.quality,
+        maxPrice: Number(form.maxPrice),
+        needBy: form.needBy,
+        urgency: form.urgency,
+        desc: form.desc.trim() || '',
+        tags: [form.quality],
       })
       setSubmitted(true)
     } catch (err) {
@@ -89,17 +105,14 @@ export default function RequirementForm({ open, onClose }) {
           <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-full bg-forest/10 text-2xl">
             ✓
           </div>
-          <h2 className="font-display text-2xl font-semibold text-ink">Requirement posted!</h2>
-          <p className="mt-2 text-sm leading-relaxed text-ink-soft">
-            12,000+ farmers can now see what you need. You&rsquo;ll be notified as offers come in —
-            average response time is 4 hours.
-          </p>
+          <h2 className="font-display text-2xl font-semibold text-ink">{t('req_posted_title')}</h2>
+          <p className="mt-2 text-sm leading-relaxed text-ink-soft">{t('req_posted_body')}</p>
           <Link
             to="/grow-it"
             onClick={handleClose}
             className="mt-6 block w-full rounded-full bg-forest py-3 text-[13.5px] font-semibold text-parchment transition hover:bg-forest-dark"
           >
-            View the buyer board →
+            {t('req_posted_cta')}
           </Link>
         </div>
       </Modal>
@@ -108,26 +121,24 @@ export default function RequirementForm({ open, onClose }) {
 
   return (
     <Modal open={open} onClose={handleClose} maxWidth="max-w-2xl">
-      <h2 className="font-display text-2xl font-semibold text-ink">Post your requirement</h2>
-      <p className="mt-1.5 text-sm text-ink-soft">
-        Free to post — verified farmers will send you offers directly.
-      </p>
+      <h2 className="font-display text-2xl font-semibold text-ink">{t('req_form_title')}</h2>
+      <p className="mt-1.5 text-sm text-ink-soft">{t('req_form_sub')}</p>
 
       <form onSubmit={handleSubmit}>
-        <SectionLabel>🌾 What do you need?</SectionLabel>
+        <SectionLabel>{t('req_what_need')}</SectionLabel>
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-          <Field label="Category" required>
+          <Field label={t('listing_category')} required>
             <select value={form.category} onChange={(e) => set('category', e.target.value)} className={inputClass}>
-              <option value="">Select…</option>
+              <option value="">{t('listing_select')}</option>
               {FIELD_CATEGORIES.map((c) => (
-                <option key={c.id} value={c.id}>{c.icon} {c.label}</option>
+                <option key={c.id} value={c.id}>{c.icon} {t(`cat_${c.id}`)}</option>
               ))}
             </select>
           </Field>
-          <Field label="Product name" required>
+          <Field label={t('req_product_name')} required>
             <input
               type="text"
-              placeholder="Basmati Rice"
+              placeholder={t('listing_crop_placeholder')}
               value={form.product}
               onChange={(e) => set('product', e.target.value)}
               className={inputClass}
@@ -136,7 +147,7 @@ export default function RequirementForm({ open, onClose }) {
         </div>
 
         <div className="mt-4 grid grid-cols-2 gap-4 sm:grid-cols-4">
-          <Field label="Quantity" required>
+          <Field label={t('listing_quantity')} required>
             <input
               type="number"
               min="1"
@@ -146,12 +157,12 @@ export default function RequirementForm({ open, onClose }) {
               className={inputClass}
             />
           </Field>
-          <Field label="Unit">
+          <Field label={t('listing_unit')}>
             <select value={form.unit} onChange={(e) => set('unit', e.target.value)} className={inputClass}>
-              {UNITS.map((u) => <option key={u} value={u}>{u}</option>)}
+              {UNITS.map((u) => <option key={u} value={u}>{t(`unit_${u}`)}</option>)}
             </select>
           </Field>
-          <Field label="Max budget (₹)" required>
+          <Field label={t('req_max_budget')} required>
             <input
               type="number"
               min="1"
@@ -161,16 +172,16 @@ export default function RequirementForm({ open, onClose }) {
               className={inputClass}
             />
           </Field>
-          <Field label="Quality">
+          <Field label={t('req_quality')}>
             <select value={form.quality} onChange={(e) => set('quality', e.target.value)} className={inputClass}>
-              {QUALITIES.map((q) => <option key={q} value={q}>{q}</option>)}
+              {QUALITIES.map((q) => <option key={q.value} value={q.value}>{t(q.key)}</option>)}
             </select>
           </Field>
         </div>
 
-        <SectionLabel>🚚 Delivery</SectionLabel>
+        <SectionLabel>{t('req_delivery')}</SectionLabel>
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-          <Field label="Need it by">
+          <Field label={t('req_need_by')}>
             <input
               type="date"
               value={form.needBy}
@@ -178,10 +189,10 @@ export default function RequirementForm({ open, onClose }) {
               className={inputClass}
             />
           </Field>
-          <Field label="Delivery location" required>
+          <Field label={t('req_loc')} required>
             <input
               type="text"
-              placeholder="Jalandhar, Punjab"
+              placeholder={t('req_loc_placeholder')}
               value={form.loc}
               onChange={(e) => set('loc', e.target.value)}
               className={inputClass}
@@ -191,7 +202,7 @@ export default function RequirementForm({ open, onClose }) {
 
         <div className="mt-4">
           <label className="mb-1.5 block font-mono text-[11px] font-semibold uppercase tracking-wider text-ink-soft">
-            How urgent?
+            {t('req_urgency')}
           </label>
           <div className="grid grid-cols-3 gap-2">
             {URGENCIES.map((u) => (
@@ -206,16 +217,16 @@ export default function RequirementForm({ open, onClose }) {
                     : 'border-line bg-white text-ink-soft hover:border-ink-faint')
                 }
               >
-                <span className="block">{u.label}</span>
-                <span className="block text-[10.5px] font-normal text-ink-faint">{u.sub}</span>
+                <span className="block">{u.icon} {t(u.labelKey)}</span>
+                <span className="block text-[10.5px] font-normal text-ink-faint">{t(u.subKey)}</span>
               </button>
             ))}
           </div>
         </div>
 
-        <SectionLabel>📝 Additional details</SectionLabel>
+        <SectionLabel>{t('req_additional')}</SectionLabel>
         <textarea
-          placeholder="Certifications needed, packaging, repeat order details…"
+          placeholder={t('req_desc_placeholder')}
           value={form.desc}
           onChange={(e) => set('desc', e.target.value)}
           rows={3}
@@ -227,9 +238,9 @@ export default function RequirementForm({ open, onClose }) {
         <button
           type="submit"
           disabled={saving}
-          className="mt-6 w-full rounded-full bg-forest py-3 text-[13.5px] font-semibold text-parchment transition hover:bg-forest-dark"
+          className="mt-6 w-full rounded-full bg-forest py-3 text-[13.5px] font-semibold text-parchment transition hover:bg-forest-dark disabled:opacity-60"
         >
-          Post requirement — free →
+          {saving ? t('listing_submitting') : t('req_submit')}
         </button>
       </form>
     </Modal>

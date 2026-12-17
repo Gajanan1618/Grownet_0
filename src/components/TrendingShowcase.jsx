@@ -17,7 +17,7 @@ function PickTile({ crop }) {
   return (
     <Link
       to="/buy-it"
-      className="flex w-[220px] shrink-0 flex-col overflow-hidden rounded-2xl border border-line bg-white shadow-sm transition hover:-translate-y-1 hover:shadow-soft"
+      className="flex w-[220px] shrink-0 flex-col overflow-hidden rounded-2xl border border-line bg-white shadow-sm transform-gpu transition-all duration-400 ease-premium hover:-translate-y-1.5 hover:shadow-soft"
     >
       <div className="relative h-28 w-full overflow-hidden bg-[linear-gradient(145deg,theme(colors.turmeric.light),theme(colors.parchment.DEFAULT))]">
         {crop.photoUrl ? (
@@ -36,7 +36,7 @@ function PickTile({ crop }) {
         <p className="truncate text-[11px] text-ink-soft">{crop.farmer} · {crop.village}</p>
         <p className="mt-auto font-mono text-base font-bold text-clay-dark">
           ₹{crop.price}
-          <span className="text-[10px] font-normal text-ink-faint"> /{crop.unit}</span>
+          <span className="text-[10px] font-normal text-ink-faint"> /{t(`unit_${crop.unit}`)}</span>
         </p>
       </div>
     </Link>
@@ -47,7 +47,7 @@ function NeedTile({ req, t }) {
   return (
     <Link
       to="/grow-it"
-      className="flex w-[240px] shrink-0 flex-col gap-2 rounded-2xl border border-line bg-white p-4 shadow-sm transition hover:-translate-y-1 hover:shadow-soft"
+      className="flex w-[240px] shrink-0 flex-col gap-2 rounded-2xl border border-line bg-white p-4 shadow-sm transform-gpu transition-all duration-400 ease-premium hover:-translate-y-1.5 hover:shadow-soft"
     >
       <div className="flex items-center gap-1.5">
         <span className={`h-1.5 w-1.5 rounded-full ${URGENCY_DOT[req.urgency] || 'bg-forest'}`} />
@@ -66,8 +66,24 @@ function NeedTile({ req, t }) {
 
 function Track({ items, renderItem }) {
   if (items.length === 0) return null
-  // Duplicate the list so the marquee loop is seamless — same technique as MandiBoard.
-  const doubled = items.length < 4 ? items : [...items, ...items]
+
+  // The marquee loop works by translating exactly -50% of the track's own
+  // width, so the track must contain two full, identical copies of the
+  // content for the loop point to be invisible. With too few items the
+  // "doubled" track is too narrow to need scrolling at all, and animating
+  // it anyway produces a visible half-scroll-then-snap glitch — so below a
+  // minimum item count we show a static, centered row instead of a broken
+  // loop.
+  const MIN_FOR_MARQUEE = 5
+  if (items.length < MIN_FOR_MARQUEE) {
+    return (
+      <div className="flex flex-wrap justify-center gap-4 sm:justify-start">
+        {items.map((item, i) => renderItem(item, i))}
+      </div>
+    )
+  }
+
+  const doubled = [...items, ...items]
   return (
     <div className="group relative overflow-hidden">
       <div className="pointer-events-none absolute left-0 top-0 z-10 h-full w-10 bg-gradient-to-r from-parchment to-transparent" />
@@ -84,8 +100,8 @@ export default function TrendingShowcase() {
   const { requirements } = useRequirements()
   const { t } = useLanguage()
 
-  const picks = listings.slice(0, 8)
-  const needs = requirements.slice(0, 8)
+  const picks = listings.filter((l) => l.status !== 'sold').slice(0, 8)
+  const needs = requirements.filter((r) => r.status !== 'fulfilled').slice(0, 8)
 
   return (
     <section className="relative overflow-hidden bg-parchment py-16 md:py-20">

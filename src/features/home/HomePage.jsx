@@ -1,4 +1,5 @@
 import Header from '../../components/Header.jsx'
+import LanguageBar from '../../components/LanguageBar.jsx'
 import Hero from '../../components/Hero.jsx'
 import MandiBoard from '../../components/MandiBoard.jsx'
 import TrendingShowcase from '../../components/TrendingShowcase.jsx'
@@ -10,6 +11,7 @@ export default function HomePage() {
   return (
     <div className="min-h-screen">
       <Header />
+      <LanguageBar />
       <Hero />
       <MandiBoard rates={MANDI_RATES} />
       <TrendingShowcase />

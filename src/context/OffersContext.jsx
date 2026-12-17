@@ -9,19 +9,24 @@ const POLL_MS = 30000 // no websockets yet — a light poll is enough at this sc
 export function OffersProvider({ children }) {
   const { isAuthenticated } = useAuth()
   const [offers, setOffers] = useState([])
+  const [sentOffers, setSentOffers] = useState([])
   const [panelOpen, setPanelOpen] = useState(false)
 
   const refresh = useCallback(() => {
     if (!isAuthenticated) return
     api
       .listReceivedOffers()
-      .then(({ offers: rows }) => setOffers(rows))
+      .then(({ offers: rows = [], sentOffers: sent = [] }) => {
+        setOffers(rows)
+        setSentOffers(sent)
+      })
       .catch(() => {}) // a failed background poll shouldn't surface an error to the user
   }, [isAuthenticated])
 
   useEffect(() => {
     if (!isAuthenticated) {
       setOffers([])
+      setSentOffers([])
       return
     }
     refresh()
@@ -37,8 +42,17 @@ export function OffersProvider({ children }) {
   const pendingCount = offers.filter((o) => o.status === 'pending').length
 
   const value = useMemo(
-    () => ({ offers, pendingCount, panelOpen, openPanel: () => setPanelOpen(true), closePanel: () => setPanelOpen(false), respond, refresh }),
-    [offers, pendingCount, panelOpen, respond, refresh]
+    () => ({
+      offers,
+      sentOffers,
+      pendingCount,
+      panelOpen,
+      openPanel: () => setPanelOpen(true),
+      closePanel: () => setPanelOpen(false),
+      respond,
+      refresh,
+    }),
+    [offers, sentOffers, pendingCount, panelOpen, respond, refresh]
   )
 
   return <OffersContext.Provider value={value}>{children}</OffersContext.Provider>

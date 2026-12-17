@@ -7,10 +7,17 @@ export function AuthProvider({ children }) {
   const [user, setUser] = useState(null)
   const [ready, setReady] = useState(false) // false until the saved session has been checked
   const [modalOpen, setModalOpen] = useState(false)
+  const [authPrefill, setAuthPrefill] = useState(null)
   const [profileModalOpen, setProfileModalOpen] = useState(false)
 
-  const openAuthModal = useCallback(() => setModalOpen(true), [])
-  const closeAuthModal = useCallback(() => setModalOpen(false), [])
+  const openAuthModal = useCallback((prefill = null) => {
+    setAuthPrefill(prefill && typeof prefill === 'object' && !('nativeEvent' in prefill) ? prefill : null)
+    setModalOpen(true)
+  }, [])
+  const closeAuthModal = useCallback(() => {
+    setModalOpen(false)
+    setAuthPrefill(null)
+  }, [])
   const openProfileModal = useCallback(() => setProfileModalOpen(true), [])
   const closeProfileModal = useCallback(() => setProfileModalOpen(false), [])
 
@@ -57,6 +64,16 @@ export function AuthProvider({ children }) {
     return u
   }, [])
 
+  const ensureRole = useCallback(
+    async (role) => {
+      if (!user) return null
+      if (user.roles.includes(role)) return user
+      const nextRoles = [...user.roles, role]
+      return updateProfile({ roles: nextRoles })
+    },
+    [user, updateProfile]
+  )
+
   const sendEmailVerification = useCallback((email) => api.sendEmail(email), [])
 
   const confirmEmail = useCallback(async () => {
@@ -70,6 +87,7 @@ export function AuthProvider({ children }) {
       ready,
       isAuthenticated: !!user,
       modalOpen,
+      authPrefill,
       openAuthModal,
       closeAuthModal,
       profileModalOpen,
@@ -80,12 +98,29 @@ export function AuthProvider({ children }) {
       completeSignup,
       logout,
       updateProfile,
+      ensureRole,
       sendEmailVerification,
       confirmEmail,
     }),
-    [user, ready, modalOpen, openAuthModal, closeAuthModal, profileModalOpen, openProfileModal,
-      closeProfileModal, sendOtp, verifyOtp, completeSignup, logout, updateProfile,
-      sendEmailVerification, confirmEmail]
+    [
+      user,
+      ready,
+      modalOpen,
+      authPrefill,
+      openAuthModal,
+      closeAuthModal,
+      profileModalOpen,
+      openProfileModal,
+      closeProfileModal,
+      sendOtp,
+      verifyOtp,
+      completeSignup,
+      logout,
+      updateProfile,
+      ensureRole,
+      sendEmailVerification,
+      confirmEmail,
+    ]
   )
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>

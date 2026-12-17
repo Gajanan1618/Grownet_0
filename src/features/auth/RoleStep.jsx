@@ -1,28 +1,5 @@
 import { useState } from 'react'
-
-const ROLES = [
-  {
-    id: 'farmer',
-    icon: '🌾',
-    title: 'I grow produce',
-    desc: 'List your harvest and reach verified buyers',
-    accent: 'forest',
-  },
-  {
-    id: 'buyer',
-    icon: '🛒',
-    title: 'I buy produce',
-    desc: 'Source directly from verified farmers',
-    accent: 'clay',
-  },
-  {
-    id: 'both',
-    icon: '🤝',
-    title: 'Both',
-    desc: 'I sell some crops and buy others',
-    accent: 'turmeric',
-  },
-]
+import { useLanguage } from '../../context/LanguageContext.jsx'
 
 const ACCENT_CLASSES = {
   forest: {
@@ -39,11 +16,36 @@ const ACCENT_CLASSES = {
   },
 }
 
-export default function RoleStep({ onComplete }) {
-  const [name, setName] = useState('')
+export default function RoleStep({ initialName = '', onComplete }) {
+  const { t } = useLanguage()
+  const [name, setName] = useState(initialName)
   const [selected, setSelected] = useState(null)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
+
+  const ROLES = [
+    {
+      id: 'farmer',
+      icon: '🌾',
+      title: t('auth_role_farmer_title'),
+      desc: t('auth_role_farmer_desc'),
+      accent: 'forest',
+    },
+    {
+      id: 'buyer',
+      icon: '🛒',
+      title: t('auth_role_buyer_title'),
+      desc: t('auth_role_buyer_desc'),
+      accent: 'clay',
+    },
+    {
+      id: 'both',
+      icon: '🤝',
+      title: t('auth_role_both_title'),
+      desc: t('auth_role_both_desc'),
+      accent: 'turmeric',
+    },
+  ]
 
   const roles = selected === 'both' ? ['farmer', 'buyer'] : selected ? [selected] : []
   const canContinue = name.trim().length > 1 && selected
@@ -62,11 +64,11 @@ export default function RoleStep({ onComplete }) {
 
   return (
     <div>
-      <h2 className="font-display text-2xl font-semibold text-ink">Welcome to GrowNet</h2>
-      <p className="mt-1.5 text-sm text-ink-soft">Just two things, then you&rsquo;re in.</p>
+      <h2 className="font-display text-2xl font-semibold text-ink">{t('auth_role_title')}</h2>
+      <p className="mt-1.5 text-sm text-ink-soft">{t('auth_role_sub')}</p>
 
       <label className="mb-1.5 mt-6 block font-mono text-[11px] font-semibold uppercase tracking-wider text-ink-soft">
-        Your name
+        {t('auth_your_name')}
       </label>
       <input
         type="text"
@@ -78,7 +80,7 @@ export default function RoleStep({ onComplete }) {
       />
 
       <p className="mb-2.5 mt-6 font-mono text-[11px] font-semibold uppercase tracking-wider text-ink-soft">
-        What brings you here?
+        {t('auth_what_brings')}
       </p>
       <div className="space-y-2.5">
         {ROLES.map((r) => {
@@ -109,6 +111,7 @@ export default function RoleStep({ onComplete }) {
       {error && <p className="mt-4 text-[12.5px] font-medium text-clay">{error}</p>}
 
       <button
+        type="button"
         onClick={handleContinue}
         disabled={!canContinue || loading}
         className={
@@ -118,7 +121,7 @@ export default function RoleStep({ onComplete }) {
             : 'cursor-not-allowed bg-line text-ink-faint')
         }
       >
-        {loading ? 'Setting up…' : 'Finish setting up →'}
+        {loading ? t('auth_setting_up') : t('auth_finish_setup')}
       </button>
     </div>
   )

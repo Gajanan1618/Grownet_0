@@ -2,6 +2,7 @@ import { useState } from 'react'
 import StampBadge from './StampBadge.jsx'
 import ProductDetailModal from './ProductDetailModal.jsx'
 import ListingOfferModal from '../features/seller-market/ListingOfferModal.jsx'
+import { useAuth } from '../context/AuthContext.jsx'
 import { useLanguage } from '../context/LanguageContext.jsx'
 
 const GRADE_STYLE = {
@@ -10,20 +11,30 @@ const GRADE_STYLE = {
   Organic: 'bg-clay/10 text-clay-dark',
 }
 
-// Grades are a fixed, known set chosen from ListingForm's dropdown (not free
-// text), so they can be translated by value. Anything unexpected falls back
-// to showing the raw stored string rather than disappearing.
 const GRADE_KEY = { Standard: 'grade_standard', Good: 'grade_good', Premium: 'grade_premium', Organic: 'grade_organic' }
 
-// A gradient stand-in for listings without a photo — mirrors the warm
-// photo-header treatment even when there's nothing to show yet.
 const PLACEHOLDER_GRADIENT =
   'bg-[linear-gradient(145deg,theme(colors.turmeric.light),theme(colors.parchment.DEFAULT))]'
 
 export default function CropCard({ crop }) {
   const [detailOpen, setDetailOpen] = useState(false)
   const [offerOpen, setOfferOpen] = useState(false)
+  const { isAuthenticated, user, openAuthModal } = useAuth()
   const { t } = useLanguage()
+
+  const isSold = crop.status === 'sold'
+  const isOwner = !!user && user.id === crop.farmerId
+
+  function handleOfferClick(e) {
+    e?.stopPropagation()
+    if (isSold || isOwner) return
+    if (!isAuthenticated) {
+      openAuthModal()
+      return
+    }
+    setDetailOpen(false)
+    setOfferOpen(true)
+  }
 
   return (
     <>
@@ -32,21 +43,26 @@ export default function CropCard({ crop }) {
         role="button"
         tabIndex={0}
         onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && setDetailOpen(true)}
-        className="group flex cursor-pointer flex-col overflow-hidden rounded-[22px] border border-line bg-white shadow-sm transition hover:-translate-y-1 hover:shadow-soft"
+        className="group flex cursor-pointer flex-col overflow-hidden rounded-[22px] border border-line bg-white shadow-sm transform-gpu transition-all duration-400 ease-premium hover:-translate-y-1.5 hover:shadow-soft"
       >
         {/* Photo header */}
         <div className={`relative h-44 w-full overflow-hidden ${PLACEHOLDER_GRADIENT}`}>
           {crop.photoUrl ? (
             <img
               src={crop.photoUrl}
-              alt=""
-              className="h-full w-full object-cover transition duration-300 group-hover:scale-105"
+              alt={crop.name}
+              className="h-full w-full object-cover transition-transform duration-[650ms] ease-premium group-hover:scale-110"
             />
           ) : (
             <span className="absolute inset-0 flex items-center justify-center text-5xl opacity-40">🌾</span>
           )}
-          <span className="absolute left-3.5 top-3.5 rounded-full bg-white/90 px-3 py-1 text-[11px] font-bold text-forest-dark shadow-sm backdrop-blur">
-            {t('card_fresh')}
+          <span
+            className={
+              'absolute left-3.5 top-3.5 rounded-full px-3 py-1 text-[11px] font-bold shadow-sm backdrop-blur ' +
+              (isSold ? 'bg-ink text-parchment' : 'bg-white/90 text-forest-dark')
+            }
+          >
+            {isSold ? t('card_sold') : t('card_fresh')}
           </span>
           {crop.verified && <StampBadge className="absolute right-3.5 top-3.5" />}
         </div>
@@ -63,7 +79,7 @@ export default function CropCard({ crop }) {
             </div>
             <div className="shrink-0 text-right">
               <p className="font-mono text-2xl font-bold leading-none text-clay-dark">₹{crop.price}</p>
-              <p className="mt-1 font-mono text-[10.5px] text-ink-faint">/ {crop.unit}</p>
+              <p className="mt-1 font-mono text-[10.5px] text-ink-faint">/ {t(`unit_${crop.unit}`)}</p>
             </div>
           </div>
 
@@ -88,15 +104,18 @@ export default function CropCard({ crop }) {
           </div>
 
           <div className="mt-auto flex gap-2 pt-2">
-            <button
-              onClick={(e) => {
-                e.stopPropagation()
-                setOfferOpen(true)
-              }}
-              className="flex-1 rounded-full bg-forest py-2.5 text-[13px] font-semibold text-parchment transition hover:bg-forest-dark"
-            >
-              {t('card_send_offer')}
-            </button>
+            {!isSold && !isOwner ? (
+              <button
+                onClick={handleOfferClick}
+                className="flex-1 rounded-full bg-forest py-2.5 text-[13px] font-semibold text-parchment transition-all duration-200 ease-premium hover:bg-forest-dark active:scale-[0.96]"
+              >
+                {t('card_send_offer')}
+              </button>
+            ) : (
+              <span className="flex flex-1 items-center justify-center rounded-full bg-parchment-dark py-2.5 text-[12px] font-semibold text-ink-soft">
+                {isSold ? t('listing_status_sold') : t('card_offers') + ': ' + crop.offers}
+              </span>
+            )}
             <span className="flex items-center rounded-full border border-line px-3 text-[12px] font-medium text-ink-faint">
               {t('card_view_details')}
             </span>
@@ -107,10 +126,7 @@ export default function CropCard({ crop }) {
       <ProductDetailModal
         crop={detailOpen ? crop : null}
         onClose={() => setDetailOpen(false)}
-        onSendOffer={() => {
-          setDetailOpen(false)
-          setOfferOpen(true)
-        }}
+        onSendOffer={handleOfferClick}
       />
       <ListingOfferModal crop={offerOpen ? crop : null} onClose={() => setOfferOpen(false)} />
     </>

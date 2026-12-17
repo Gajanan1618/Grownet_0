@@ -1,4 +1,4 @@
-import { createContext, useCallback, useContext, useMemo, useState } from 'react'
+import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react'
 import { translations, LANGUAGES } from '../i18n/translations.js'
 
 const LanguageContext = createContext(null)
@@ -12,6 +12,10 @@ function getInitialLang() {
 
 export function LanguageProvider({ children }) {
   const [lang, setLangState] = useState(getInitialLang)
+
+  useEffect(() => {
+    document.documentElement.lang = lang
+  }, [lang])
 
   const setLang = useCallback((code) => {
     if (!translations[code]) return

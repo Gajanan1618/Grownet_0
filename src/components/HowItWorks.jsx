@@ -1,41 +1,24 @@
 import Reveal from './Reveal.jsx'
-
-const STEPS = [
-  {
-    n: '01',
-    title: 'Post',
-    farmer: 'List your harvest — photo, quantity, price.',
-    buyer: 'Post what you need — or browse live listings.',
-  },
-  {
-    n: '02',
-    title: 'Match',
-    farmer: 'Verified buyers see your listing within minutes.',
-    buyer: 'Filter by crop, grade, and district — message direct.',
-  },
-  {
-    n: '03',
-    title: 'Deal',
-    farmer: 'Accept an offer, price and quantity are locked in.',
-    buyer: 'Negotiate in-app or by call, then confirm the deal.',
-  },
-  {
-    n: '04',
-    title: 'Delivered & Paid',
-    farmer: 'Payout hits your account within 48 hours of delivery.',
-    buyer: 'Funds stay in escrow until you confirm delivery.',
-  },
-]
+import { useLanguage } from '../context/LanguageContext.jsx'
 
 export default function HowItWorks() {
+  const { t } = useLanguage()
+
+  const STEPS = [
+    { n: '01', title: t('how_step1_title'), farmer: t('how_step1_farmer'), buyer: t('how_step1_buyer') },
+    { n: '02', title: t('how_step2_title'), farmer: t('how_step2_farmer'), buyer: t('how_step2_buyer') },
+    { n: '03', title: t('how_step3_title'), farmer: t('how_step3_farmer'), buyer: t('how_step3_buyer') },
+    { n: '04', title: t('how_step4_title'), farmer: t('how_step4_farmer'), buyer: t('how_step4_buyer') },
+  ]
+
   return (
     <section id="how" className="py-16 md:py-20">
       <div className="mx-auto max-w-7xl px-5 md:px-8">
         <span className="font-mono text-[11px] font-semibold uppercase tracking-[0.18em] text-forest">
-          How it works
+          {t('how_eyebrow')}
         </span>
         <h2 className="mt-2 max-w-lg font-display text-3xl font-semibold tracking-tight text-ink md:text-4xl">
-          Four steps, same for both sides of the deal
+          {t('how_title')}
         </h2>
 
         <div className="mt-10 grid grid-cols-1 gap-px overflow-hidden rounded-card border border-line bg-line sm:grid-cols-2 lg:grid-cols-4">
@@ -45,11 +28,11 @@ export default function HowItWorks() {
               <h3 className="font-display text-xl font-semibold text-ink">{s.title}</h3>
               <div className="mt-1 space-y-2 text-[13px] leading-relaxed">
                 <p className="text-ink-soft">
-                  <span className="font-semibold text-forest">Farmer — </span>
+                  <span className="font-semibold text-forest">{t('how_farmer_prefix')}</span>
                   {s.farmer}
                 </p>
                 <p className="text-ink-soft">
-                  <span className="font-semibold text-clay">Buyer — </span>
+                  <span className="font-semibold text-clay">{t('how_buyer_prefix')}</span>
                   {s.buyer}
                 </p>
               </div>

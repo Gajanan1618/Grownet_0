@@ -4,6 +4,8 @@ import { useNavigate } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext.jsx'
 import { useLanguage } from '../context/LanguageContext.jsx'
 import ChatModal from '../features/chat/ChatModal.jsx'
+import MandiRatesModal from './MandiRatesModal.jsx'
+import HelpModal from './HelpModal.jsx'
 
 function initials(name = '') {
   return name
@@ -17,9 +19,11 @@ function initials(name = '') {
 
 export default function SideMenu({ open, onClose }) {
   const { isAuthenticated, user, openAuthModal, openProfileModal } = useAuth()
-  const { t } = useLanguage()
+  const { lang, setLang, languages, t } = useLanguage()
   const navigate = useNavigate()
   const [chatOpen, setChatOpen] = useState(false)
+  const [mandiOpen, setMandiOpen] = useState(false)
+  const [helpOpen, setHelpOpen] = useState(false)
 
   const LINKS = [
     { to: '/', icon: '🏠', label: t('nav_home') },
@@ -67,7 +71,7 @@ export default function SideMenu({ open, onClose }) {
           </div>
           <button
             onClick={onClose}
-            aria-label="Close menu"
+            aria-label="Close"
             className="flex h-8 w-8 items-center justify-center rounded-full text-ink-soft hover:bg-ink/5 hover:text-ink"
           >
             ✕
@@ -90,7 +94,7 @@ export default function SideMenu({ open, onClose }) {
               )}
               <span className="min-w-0">
                 <span className="block truncate text-[13.5px] font-semibold text-ink">{user.name}</span>
-                <span className="block text-[11.5px] text-ink-soft">View &amp; complete your profile →</span>
+                <span className="block text-[11.5px] text-ink-soft">{t('sidemenu_profile_sub')}</span>
               </span>
             </>
           ) : (
@@ -98,7 +102,7 @@ export default function SideMenu({ open, onClose }) {
               <span className="flex h-10 w-10 items-center justify-center rounded-full bg-parchment-dark text-lg">
                 👤
               </span>
-              <span className="text-[13.5px] font-semibold text-ink">Log in to see your profile</span>
+              <span className="text-[13px] font-semibold text-ink">{t('sidemenu_login_sub')}</span>
             </>
           )}
         </button>
@@ -117,6 +121,17 @@ export default function SideMenu({ open, onClose }) {
 
           <button
             onClick={() => {
+              onClose()
+              setMandiOpen(true)
+            }}
+            className="flex items-center gap-3 rounded-lg px-3 py-2.5 text-left text-[13.5px] font-medium text-ink-soft transition hover:bg-forest/10 hover:text-forest"
+          >
+            <span className="text-base">📈</span>
+            {t('nav_mandi')}
+          </button>
+
+          <button
+            onClick={() => {
               if (!isAuthenticated) {
                 onClose()
                 openAuthModal()
@@ -128,33 +143,54 @@ export default function SideMenu({ open, onClose }) {
             className="flex items-center gap-3 rounded-lg px-3 py-2.5 text-left text-[13.5px] font-medium text-ink-soft transition hover:bg-forest/10 hover:text-forest"
           >
             <span className="text-base">💬</span>
-            Kisaan Chat
+            {t('nav_chat')}
+          </button>
+
+          <button
+            onClick={() => {
+              onClose()
+              setHelpOpen(true)
+            }}
+            className="flex items-center gap-3 rounded-lg px-3 py-2.5 text-left text-[13.5px] font-medium text-ink-soft transition hover:bg-forest/10 hover:text-forest"
+          >
+            <span className="text-base">❓</span>
+            {t('nav_help')}
           </button>
 
           <div className="my-2 h-px bg-line" />
 
-          <span className="flex items-center gap-3 rounded-lg px-3 py-2.5 text-[13.5px] font-medium text-ink-faint">
-            <span className="text-base">📅</span>
-            Seasonal Prices
-            <span className="ml-auto rounded-full bg-line px-2 py-0.5 text-[10px] font-semibold text-ink-soft">
-              soon
-            </span>
-          </span>
-          <span className="flex items-center gap-3 rounded-lg px-3 py-2.5 text-[13.5px] font-medium text-ink-faint">
-            <span className="text-base">❓</span>
-            Help &amp; Support
-            <span className="ml-auto rounded-full bg-line px-2 py-0.5 text-[10px] font-semibold text-ink-soft">
-              soon
-            </span>
-          </span>
+          <div className="px-3 py-1">
+            <p className="mb-2 font-mono text-[10.5px] font-semibold uppercase tracking-wider text-ink-faint">
+              🌐 {t('choose_language')}
+            </p>
+            <div className="flex flex-wrap gap-1.5">
+              {languages.map((l) => (
+                <button
+                  key={l.code}
+                  type="button"
+                  onClick={() => setLang(l.code)}
+                  className={
+                    'rounded-full border px-2.5 py-1 text-[11.5px] font-semibold transition ' +
+                    (l.code === lang
+                      ? 'border-forest bg-forest text-parchment'
+                      : 'border-line bg-white text-ink-soft hover:border-forest')
+                  }
+                >
+                  {l.label}
+                </button>
+              ))}
+            </div>
+          </div>
         </nav>
 
         <div className="border-t border-line px-5 py-4 text-[11.5px] text-ink-faint">
-          GrowNet · Farm to buyer, direct 🇮🇳
+          {t('sidemenu_footer')}
         </div>
       </aside>
 
       <ChatModal open={chatOpen} onClose={() => setChatOpen(false)} />
+      <MandiRatesModal open={mandiOpen} onClose={() => setMandiOpen(false)} />
+      <HelpModal open={helpOpen} onClose={() => setHelpOpen(false)} />
     </>,
     document.body
   )

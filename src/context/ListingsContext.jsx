@@ -8,19 +8,35 @@ export function ListingsProvider({ children }) {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
 
-  useEffect(() => {
-    api
+  const refresh = useCallback(() => {
+    setLoading(true)
+    setError('')
+    return api
       .listListings()
       .then(({ listings: rows }) => setListings(rows))
       .catch((e) => setError(e.message))
       .finally(() => setLoading(false))
   }, [])
 
-  // Both throw an ApiError on failure — callers show the message.
+  useEffect(() => {
+    refresh()
+  }, [refresh])
+
   const addListing = useCallback(async (payload) => {
     const { listing } = await api.createListing(payload)
     setListings((prev) => [listing, ...prev])
     return listing
+  }, [])
+
+  const updateListing = useCallback(async (id, partial) => {
+    const { listing } = await api.updateListing(id, partial)
+    setListings((prev) => prev.map((l) => (l.id === id ? listing : l)))
+    return listing
+  }, [])
+
+  const deleteListing = useCallback(async (id) => {
+    await api.deleteListing(id)
+    setListings((prev) => prev.filter((l) => l.id !== id))
   }, [])
 
   const sendOffer = useCallback(async (id, offerDetails) => {
@@ -29,8 +45,8 @@ export function ListingsProvider({ children }) {
   }, [])
 
   const value = useMemo(
-    () => ({ listings, loading, error, addListing, sendOffer }),
-    [listings, loading, error, addListing, sendOffer]
+    () => ({ listings, loading, error, refresh, addListing, updateListing, deleteListing, sendOffer }),
+    [listings, loading, error, refresh, addListing, updateListing, deleteListing, sendOffer]
   )
   return <ListingsContext.Provider value={value}>{children}</ListingsContext.Provider>
 }
