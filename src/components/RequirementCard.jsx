@@ -3,9 +3,6 @@ import { useAuth } from '../context/AuthContext.jsx'
 import { useLanguage } from '../context/LanguageContext.jsx'
 import { timeAgo } from '../lib/api.js'
 
-const URGENCY_KEY = { normal: 'urgency_normal', soon: 'urgency_soon', urgent: 'urgency_urgent' }
-const QUALITY_KEY = { Standard: 'grade_standard', Good: 'grade_good', Premium: 'grade_premium', Organic: 'grade_organic' }
-
 // Urgency and quality are fixed sets chosen from RequirementForm's dropdowns
 // (not free text), so translate by value with a safe fallback to the raw
 // stored string for anything unexpected.
